@@ -5,6 +5,7 @@ import {
   getMatrixBuckets,
   isMatrixBucketWrapper,
   isMatrixResultsObject,
+  isMatrixSoloResults,
   type MatrixAxis,
   type MatrixBucket,
 } from "../matrix";
@@ -103,6 +104,29 @@ describe("isMatrixResultsObject()", () => {
         },
       })
     ).toBe(true);
+  });
+});
+
+describe("isMatrixSoloResults()", () => {
+  const x = { doc_count: 1, group_by: "status" };
+  const y = { doc_count: 1, group_by: ["lab.title", "file_set_type"] };
+
+  it("accepts a response with both axes and no search metadata", () => {
+    expect(isMatrixSoloResults({ matrix: { x, y } })).toBe(true);
+  });
+
+  it.each([
+    "invalid",
+    null,
+    {},
+    { matrix: "invalid" },
+    { matrix: null },
+    { matrix: { y } },
+    { matrix: { x } },
+    { matrix: { x: null, y } },
+    { matrix: { x, y: null } },
+  ])("rejects an invalid response %#", (value) => {
+    expect(isMatrixSoloResults(value)).toBe(false);
   });
 });
 

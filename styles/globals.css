@@ -73,6 +73,15 @@
 @utility fore-fileset-type-measurement {
   @apply fill-yellow-600;
 }
+@utility hover-fileset-type-analysis {
+  @apply fill-sky-700;
+}
+@utility hover-fileset-type-prediction {
+  @apply fill-teal-700;
+}
+@utility hover-fileset-type-measurement {
+  @apply fill-yellow-700;
+}
 @utility back-fileset-type-analysis {
   @apply border-sky-600 bg-sky-100 hover:bg-sky-200 dark:bg-sky-900 dark:hover:bg-sky-800;
 }
