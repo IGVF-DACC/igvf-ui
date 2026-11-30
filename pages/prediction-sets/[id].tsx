@@ -362,6 +362,7 @@ export default function PredictionSet({
                 }}
               />
               <FileGraph
+                key={predictionSet.accession}
                 files={files}
                 fileFileSets={fileFileSets}
                 referenceFiles={referenceFiles}
@@ -371,7 +372,7 @@ export default function PredictionSet({
                   visible: areDeprecatedFilesVisible,
                   setVisible: setAreDeprecatedFilesVisible,
                 }}
-                fileId={predictionSet.accession}
+                fileSetAccession={predictionSet.accession}
               />
             </>
           )}

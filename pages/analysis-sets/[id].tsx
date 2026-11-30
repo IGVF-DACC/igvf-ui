@@ -416,12 +416,13 @@ export default function AnalysisSet({
                 }}
               />
               <FileGraph
+                key={analysisSet.accession}
                 files={files}
                 referenceFiles={referenceFiles}
                 fileFileSets={fileFileSets}
                 derivedFromFiles={derivedFromFiles}
                 qualityMetrics={qualityMetrics}
-                fileId={analysisSet.accession}
+                fileSetAccession={analysisSet.accession}
                 externalDeprecated={{
                   visible: areDeprecatedFilesVisible,
                   setVisible: setAreDeprecatedFilesVisible,

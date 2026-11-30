@@ -311,12 +311,13 @@ export default function PseudobulkSet({
                 }}
               />
               <FileGraph
+                key={pseudobulkSet.accession}
                 files={files}
                 referenceFiles={referenceFiles}
                 fileFileSets={fileFileSets}
                 derivedFromFiles={derivedFromFiles}
                 qualityMetrics={qualityMetrics}
-                fileId={pseudobulkSet.accession}
+                fileSetAccession={pseudobulkSet.accession}
                 externalDeprecated={{
                   visible: areDeprecatedFilesVisible,
                   setVisible: setAreDeprecatedFilesVisible,
