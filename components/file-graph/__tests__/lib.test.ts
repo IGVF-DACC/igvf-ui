@@ -106,10 +106,10 @@ describe("analyzeGraphComplexity", () => {
         maxDegree: false,
       },
       thresholds: {
-        nodeCount: 200,
-        edgeCount: 250,
+        nodeCount: 60,
+        edgeCount: 120,
         edgeToNodeRatio: 3,
-        maxDegree: 200,
+        maxDegree: 60,
       },
       isTooComplex: false,
     });
@@ -134,10 +134,10 @@ describe("analyzeGraphComplexity", () => {
         maxDegree: false,
       },
       thresholds: {
-        nodeCount: 200,
-        edgeCount: 250,
+        nodeCount: 60,
+        edgeCount: 120,
         edgeToNodeRatio: 3,
-        maxDegree: 200,
+        maxDegree: 60,
       },
       isTooComplex: false,
     });
@@ -149,7 +149,7 @@ describe("analyzeGraphComplexity", () => {
       children: [
         {
           id: "group",
-          children: Array.from({ length: 200 }, (_, index) => ({
+          children: Array.from({ length: 60 }, (_, index) => ({
             id: `node-${index}`,
           })),
         },
@@ -159,7 +159,7 @@ describe("analyzeGraphComplexity", () => {
 
     const complexity = analyzeGraphComplexity(graph);
 
-    expect(complexity.nodeCount).toBe(201);
+    expect(complexity.nodeCount).toBe(61);
     expect(complexity.exceeded).toEqual({
       nodeCount: true,
       edgeCount: false,
@@ -170,35 +170,31 @@ describe("analyzeGraphComplexity", () => {
   });
 
   it("allows the node-count limit and rejects one node above it", () => {
-    expectMetricBoundary("nodeCount", buildGraph(200, 0), buildGraph(201, 0));
+    expectMetricBoundary("nodeCount", buildGraph(60, 0), buildGraph(61, 0));
   });
 
   it("allows the edge-count limit and rejects one edge above it", () => {
-    expectMetricBoundary(
-      "edgeCount",
-      buildGraph(100, 250),
-      buildGraph(100, 251)
-    );
+    expectMetricBoundary("edgeCount", buildGraph(50, 120), buildGraph(50, 121));
   });
 
   it("allows the edge-to-node ratio limit and rejects a ratio above it", () => {
     expectMetricBoundary(
       "edgeToNodeRatio",
-      buildGraph(50, 150),
-      buildGraph(50, 151)
+      buildGraph(30, 90),
+      buildGraph(30, 91)
     );
   });
 
   it("allows the maximum-degree limit and rejects a degree above it", () => {
     const getHubEndpoints = (index: number): [string, string] => [
       "node-0",
-      `node-${(index % 66) + 1}`,
+      `node-${(index % 21) + 1}`,
     ];
 
     expectMetricBoundary(
       "maxDegree",
-      buildGraph(67, 200, getHubEndpoints),
-      buildGraph(67, 201, getHubEndpoints)
+      buildGraph(22, 60, getHubEndpoints),
+      buildGraph(22, 61, getHubEndpoints)
     );
   });
 });
