@@ -311,6 +311,7 @@ export default function PseudobulkSet({
                 }}
               />
               <FileGraph
+                key={pseudobulkSet.accession}
                 files={files}
                 referenceFiles={referenceFiles}
                 fileFileSets={fileFileSets}

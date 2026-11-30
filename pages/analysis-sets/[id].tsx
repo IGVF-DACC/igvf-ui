@@ -416,6 +416,7 @@ export default function AnalysisSet({
                 }}
               />
               <FileGraph
+                key={analysisSet.accession}
                 files={files}
                 referenceFiles={referenceFiles}
                 fileFileSets={fileFileSets}

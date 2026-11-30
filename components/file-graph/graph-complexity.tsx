@@ -1,4 +1,5 @@
 // components
+import { Button } from "../form-elements";
 import { Tooltip, TooltipRef, useTooltip } from "../tooltip";
 // lib
 import { formatNumber } from "../../lib/general";
@@ -16,9 +17,13 @@ import { type GraphComplexity } from "./lib";
 export function GraphComplexityError({
   complexity,
   panelId,
+  offerShowComplexGraph,
+  onShowComplexGraph,
 }: {
   complexity: GraphComplexity;
   panelId: string;
+  offerShowComplexGraph;
+  onShowComplexGraph: () => void;
 }) {
   const diagnostics = [
     {
@@ -52,12 +57,18 @@ export function GraphComplexityError({
   ];
 
   return (
-    <div className="flex flex-col gap-2">
+    <div>
       <p className="italic">
-        This graph is too complex to display. The diagnostics below highlight
-        which complexity metrics exceeded their display thresholds.
+        This graph is too complex to display.
+        {offerShowComplexGraph &&
+          " You can choose to display the graph anyway, though it might take some time."}
       </p>
-      <dl className="flex flex-wrap gap-1">
+      {offerShowComplexGraph && (
+        <Button onClick={onShowComplexGraph} size="sm" className="inline">
+          Show Graph Anyway
+        </Button>
+      )}
+      <dl className="mt-1 flex flex-wrap gap-1">
         {diagnostics.map(
           ({ label, annotation, value, exceeded, screenLabel }) => (
             <GraphComplexityDebugBadge

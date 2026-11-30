@@ -362,6 +362,7 @@ export default function PredictionSet({
                 }}
               />
               <FileGraph
+                key={predictionSet.accession}
                 files={files}
                 fileFileSets={fileFileSets}
                 referenceFiles={referenceFiles}

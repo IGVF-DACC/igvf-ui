@@ -129,6 +129,11 @@ const FIT_VIEW_MARGIN_PX = 56;
 const MAXIMUM_FIT_ZOOM = 1;
 
 /**
+ * Maximum number of nodes to allow in the graph before it is considered too complex to display.
+ */
+const MAX_COMPLEX_NODE_COUNT = 600;
+
+/**
  * Styles for the node handles. This puts the handles in the correct place for the edges to hook up
  * to, but hidden to avoid visual clutter.
  */
@@ -1063,6 +1068,9 @@ export function FileGraph({
   graphId?: string;
   fileSetAccession?: string;
 }) {
+  // True if the user wants to render graphs too complex to display normally.
+  const [showComplexGraph, setShowComplexGraph] = useState(false);
+
   // Local state for deprecated file visibility if not controlled externally via props
   const defaultDeprecatedVisible = computeDefaultDeprecatedVisibility(
     true,
@@ -1146,7 +1154,7 @@ export function FileGraph({
 
   // Graph layout happens off the main thread. This keeps the page interactive; unmounting this
   // graph during navigation terminates its worker and abandons the job.
-  if (graphData && !complexity?.isTooComplex) {
+  if (graphData && (!complexity?.isTooComplex || showComplexGraph)) {
     return (
       <FileGraphContent
         graphData={graphData}
@@ -1183,8 +1191,15 @@ export function FileGraph({
           graphBounds={null}
         />
         <DataPanel>
-          {complexity?.isTooComplex ? (
-            <GraphComplexityError complexity={complexity} panelId={panelId} />
+          {complexity?.isTooComplex && !showComplexGraph ? (
+            <GraphComplexityError
+              complexity={complexity}
+              panelId={panelId}
+              onShowComplexGraph={() => setShowComplexGraph(true)}
+              offerShowComplexGraph={
+                (complexity?.nodeCount ?? 0) <= MAX_COMPLEX_NODE_COUNT
+              }
+            />
           ) : isEmptyGraphAfterFiltering ? (
             <>
               The graph doesn’t appear because files are deprecated. Select{" "}
