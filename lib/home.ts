@@ -2,7 +2,7 @@
 import _ from "lodash";
 // lib
 import FetchRequest from "./fetch-request";
-import { type GroupByValue } from "./matrix";
+import { type GroupByValue, type MatrixAxis } from "./matrix";
 
 /**
  * Label to display for file sets that have no assay title.
@@ -12,7 +12,7 @@ export const NO_ASSAY_TITLE_LABEL = "unspecified assay";
 /**
  * Represents the file-set types that the Data Set Lab bar chart can represent.
  */
-type FileSetType = "processed" | "predictions" | "raw";
+export type FileSetType = "processed" | "predictions" | "raw";
 
 /**
  * Specifies the configuration for each file-set type.
@@ -30,6 +30,8 @@ type FileSetTypeConfig = {
   foreground: string;
   /** Background class to use for the file-set type */
   background: string;
+  /** Hover class to use for the file-set type */
+  hover: string;
 };
 
 /**
@@ -43,6 +45,7 @@ export const typeConfig: { [key in FileSetType]: FileSetTypeConfig } = {
     termProp: "preferred_assay_titles",
     foreground: "fore-fileset-type-analysis",
     background: "back-fileset-type-analysis",
+    hover: "group-hover:hover-fileset-type-analysis",
   },
   predictions: {
     dataQuery: "config=FileSetTypeSummary&status=released",
@@ -51,6 +54,7 @@ export const typeConfig: { [key in FileSetType]: FileSetTypeConfig } = {
     termProp: "file_set_type",
     foreground: "fore-fileset-type-prediction",
     background: "back-fileset-type-prediction",
+    hover: "group-hover:hover-fileset-type-prediction",
   },
   raw: {
     dataQuery: "config=PreferredAssayTitleSummary&status=released",
@@ -59,6 +63,7 @@ export const typeConfig: { [key in FileSetType]: FileSetTypeConfig } = {
     termProp: "preferred_assay_titles",
     foreground: "fore-fileset-type-measurement",
     background: "back-fileset-type-measurement",
+    hover: "group-hover:hover-fileset-type-measurement",
   },
 };
 
@@ -104,26 +109,9 @@ type AxisData = {
 };
 
 /**
- * Represents the matrix data used for lab charts, but only the object under the `y` axis data. The
- * index signature key name comes from an entry in the `LabData.group_by` array.
- */
-export type LabData = {
-  /** Names of properties the data is grouped by */
-  group_by: GroupByValue;
-  /** Title representing the data */
-  label: string;
-  /** Number of items in the data */
-  doc_count: number;
-} & Record<string, AxisData | GroupByValue | string | number>;
-
-/**
  * Object returned by the dataset summary API route, containing the matrix data for the lab chart.
  */
-export type DatasetSummary = {
-  matrix: {
-    y: LabData;
-  };
-};
+export interface DatasetSummary extends MatrixAxis {}
 
 /**
  * Get the configuration for the given file-set type. Unknown file-set types return a default
@@ -140,6 +128,7 @@ export function getFileSetTypeConfig(type: FileSetType): FileSetTypeConfig {
       termProp: "",
       foreground: "",
       background: "",
+      hover: "",
     }
   );
 }
@@ -160,14 +149,14 @@ export function getAllFileSetTypes(): FileSetType[] {
  */
 export async function requestSummary(
   type: FileSetType
-): Promise<DatasetSummary | null> {
+): Promise<MatrixAxis | null> {
   const { dataQuery, typeQuery } = getFileSetTypeConfig(type);
   const request = new FetchRequest({ backend: true });
   return (
-    await request.getObject(
+    await request.getObject<MatrixAxis>(
       `/api/dataset-summary/?type=${typeQuery}&${dataQuery}`
     )
-  ).optional() as DatasetSummary | null;
+  ).optional();
 }
 
 /**
@@ -191,7 +180,7 @@ export function isGroupByValueAnArrayOfStrings(
  * @param labData Data from the dataset summary API route
  * @returns Nivo data for a bar chart and maximum count of file sets in a single bar
  */
-export function convertLabDataToChartData(labData: LabData): LabChartData {
+export function convertLabDataToChartData(labData: MatrixAxis): LabChartData {
   const labGroup = labData.group_by[0] as string;
 
   // The subgroup can be an array or a string. If it's an array, the second element is the null

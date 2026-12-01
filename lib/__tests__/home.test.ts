@@ -5,12 +5,11 @@ import {
   isGroupByValueAnArrayOfStrings,
   requestSummary,
 } from "../home";
-import { type LabData } from "../home";
-import { type GroupByValue } from "../matrix";
+import { type GroupByValue, type MatrixAxis } from "../matrix";
 
 describe("Test convertLabDataToChartData function", () => {
   it("returns the given file sets converted to Nivo data", () => {
-    const labData: LabData = {
+    const labData: MatrixAxis = {
       group_by: ["lab.title", "preferred_assay_title"],
       label: "Preferred assay title",
       doc_count: 27,
@@ -66,7 +65,7 @@ describe("Test convertLabDataToChartData function", () => {
   });
 
   it("returns the given file sets converted to Nivo data when only one group exists", () => {
-    const labData: LabData = {
+    const labData: MatrixAxis = {
       group_by: ["lab.title", ["assay_titles", "no_assay_titles"]],
       label: "Assay titles",
       doc_count: 5,
@@ -131,6 +130,7 @@ describe("Test getFileSetTypeConfig function", () => {
       termProp: "preferred_assay_titles",
       foreground: "fore-fileset-type-measurement",
       background: "back-fileset-type-measurement",
+      hover: "group-hover:hover-fileset-type-measurement",
     });
 
     expect(getFileSetTypeConfig("processed")).toEqual({
@@ -140,6 +140,7 @@ describe("Test getFileSetTypeConfig function", () => {
       termProp: "preferred_assay_titles",
       foreground: "fore-fileset-type-analysis",
       background: "back-fileset-type-analysis",
+      hover: "group-hover:hover-fileset-type-analysis",
     });
 
     expect(getFileSetTypeConfig("predictions")).toEqual({
@@ -149,6 +150,7 @@ describe("Test getFileSetTypeConfig function", () => {
       termProp: "file_set_type",
       foreground: "fore-fileset-type-prediction",
       background: "back-fileset-type-prediction",
+      hover: "group-hover:hover-fileset-type-prediction",
     });
 
     // Bypass type checking for test purposes.
@@ -160,6 +162,7 @@ describe("Test getFileSetTypeConfig function", () => {
       termProp: "",
       foreground: "",
       background: "",
+      hover: "",
     });
   });
 });
