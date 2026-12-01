@@ -11,10 +11,10 @@ import { Tooltip, TooltipRef, useTooltip } from "./tooltip";
  * @param className - Additional classes to apply to the wrapper
  */
 function LabelAxisWrapper({
-  className = "",
+  className,
   children,
 }: {
-  className?: string;
+  className: string;
   children: React.ReactNode;
 }) {
   return (
@@ -110,9 +110,6 @@ export function LinkedTableCell({
       <Link
         href={href}
         aria-label={label}
-        aria-describedby={
-          tooltipContent ? `linked-table-cell-${href}` : undefined
-        }
         className={twMerge(
           "block h-full w-full px-2 whitespace-nowrap no-underline after:absolute after:inset-0 after:content-['']",
           linkClassName
@@ -142,7 +139,7 @@ function LinkedTableCellWithTooltip({
   tooltipContent,
   linkClassName,
   className,
-  as: Cell = "td",
+  as: Cell,
   children,
   ...cellProps
 }: {
@@ -150,7 +147,7 @@ function LinkedTableCellWithTooltip({
   label?: string;
   tooltipContent: React.ReactNode;
   linkClassName?: string;
-  as?: "td" | "th";
+  as: "td" | "th";
   children: React.ReactNode;
 } & Omit<React.TdHTMLAttributes<HTMLTableCellElement>, "children">) {
   const tooltipAttr = useTooltip(`linked-table-cell-${href}`);
