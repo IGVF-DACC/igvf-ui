@@ -14,7 +14,7 @@ function LabelAxisWrapper({
   className,
   children,
 }: {
-  className?: string;
+  className: string;
   children: React.ReactNode;
 }) {
   return (

@@ -707,11 +707,14 @@ function generateRows(
  * @returns Array of cells representing the header row including the blank corner cell
  */
 function generateHeaderRow(columnMap: ColumnMap): Cell[] {
-  const headerCells: Cell[] = Object.keys(columnMap).map((assay) => ({
-    id: toShishkebabCase(assay),
-    content: assay,
-    component: MatrixXAxisHeaderCell,
-  }));
+  const headerCells = Object.keys(columnMap).map((assay) =>
+    createCell({
+      id: toShishkebabCase(assay),
+      content: assay,
+      component: MatrixXAxisHeaderCell,
+      componentProps: {},
+    })
+  );
 
   return [
     {

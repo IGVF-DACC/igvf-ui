@@ -1,10 +1,13 @@
 import { render, screen } from "@testing-library/react";
-import type { MatrixBucket, MatrixResultsObject } from "../../lib/matrix";
 import type { GetServerSidePropsContext } from "next";
 import type { Profiles } from "../../globals";
 import FetchRequest, { type ErrorObject } from "../../lib/fetch-request";
 import { err, ok } from "../../lib/result";
-import type { MatrixResults } from "../../lib/matrix";
+import type {
+  MatrixBucket,
+  MatrixResults,
+  MatrixResultsObject,
+} from "../../lib/matrix";
 import SessionContext from "../session-context";
 import Analysis, { getServerSideProps } from "../../pages/single-cell/analysis";
 
