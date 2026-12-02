@@ -6,7 +6,7 @@ import { type PaginatedTableConfig } from "./types";
 /**
  * The default number of items per page in a paginated table.
  */
-export const DEFAULT_PAGE_SIZE = 10;
+export const DEFAULT_PAGINATED_TABLE_PAGE_SIZE = 10;
 
 /**
  * Convert an array of items into the format expected by the data table component. Every row needs a
@@ -18,7 +18,7 @@ export const DEFAULT_PAGE_SIZE = 10;
  */
 export function convertItemsToDataTableFormat<T>(
   items: T[],
-  colConfig: PaginatedTableConfig[],
+  colConfig: PaginatedTableConfig,
   rowProp?: string
 ): DataTableFormat {
   const rowIdProperty = rowProp || "@id";
