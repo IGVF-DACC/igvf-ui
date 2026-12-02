@@ -12,7 +12,6 @@ import { ConstructLibraryTable } from "../../components/construct-library-table"
 import { ControlledAccessIndicator } from "../../components/controlled-access";
 import {
   DataArea,
-  DataAreaTitle,
   DataItemLabel,
   DataItemList,
   DataItemValue,
@@ -34,7 +33,7 @@ import JsonDisplay from "../../components/json-display";
 import Link from "../../components/link-no-prefetch";
 import ObjectPageHeader from "../../components/object-page-header";
 import PagePreamble from "../../components/page-preamble";
-import { PaginatedTable } from "../../components/paginated-table";
+import { FileTablePaginated } from "../../components/file-table-paginated";
 import SampleTable from "../../components/sample-table";
 import { useSecDir } from "../../components/section-directory";
 import SeparatedList from "../../components/separated-list";
@@ -434,18 +433,7 @@ export default function AnalysisSet({
           )}
 
           {files.length > 0 && (
-            <>
-              <DataAreaTitle>Experimental Files</DataAreaTitle>
-              <PaginatedTable
-                items={files}
-                config={[
-                  { id: "accession", title: "Accession" },
-                  { id: "file_format", title: "File Format" },
-                  { id: "status", title: "Status" },
-                ]}
-                rowProp="@id"
-              />
-            </>
+            <FileTablePaginated items={files} title="Experimental Files" />
           )}
 
           {libraryDesignFiles.length > 0 && (

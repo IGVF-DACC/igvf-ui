@@ -2,7 +2,10 @@
 import { DataTable } from "../data-table";
 // local
 import { type PaginatedTableConfig } from "./types";
-import { convertItemsToDataTableFormat } from "./lib";
+import {
+  convertItemsToDataTableFormat,
+  DEFAULT_PAGINATED_TABLE_PAGE_SIZE,
+} from "./lib";
 
 /**
  * Display a table of data with pagination. Each time the user selects a new page, a request
@@ -22,7 +25,7 @@ export function PaginatedTable<T>({
   rowProp,
 }: {
   items: T[];
-  config: PaginatedTableConfig[];
+  config: PaginatedTableConfig;
   rowProp?: string;
 }) {
   if (!Array.isArray(items)) {
@@ -32,7 +35,15 @@ export function PaginatedTable<T>({
     return null;
   }
 
-  const dataTableFormat = convertItemsToDataTableFormat(items, config, rowProp);
+  // Convert the items to the data table format. Only use the first
+  // DEFAULT_PAGINATED_TABLE_PAGE_SIZE items. Ignore the rest.
+  const cappedItems = items.slice(0, DEFAULT_PAGINATED_TABLE_PAGE_SIZE);
+  const dataTableFormat = convertItemsToDataTableFormat(
+    cappedItems,
+    config,
+    rowProp
+  );
+
   return (
     <DataTable
       data={dataTableFormat}
