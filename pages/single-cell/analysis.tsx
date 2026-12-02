@@ -259,7 +259,7 @@ function MatrixXAxisHeaderCell({
 
   return (
     <LinkedTableCell
-      href={`${BASE_SEARCH_URL}&${query}`}
+      href={`${BASE_SEARCH_URL}&${query}&samples.classifications!=multiplexed+sample`}
       as="th"
       className="bg-single-cell-analysis-header w-8 min-w-8 px-1 py-2 align-bottom"
       linkClassName="px-0 whitespace-normal"
@@ -843,7 +843,7 @@ export async function getServerSideProps(
   const request = new FetchRequest({ cookie: req.headers.cookie });
   const response = (
     await request.getObject<MatrixResults>(
-      `/omnimatrix/?${REQ_QUERY}&config=SingleCell`
+      `/omnimatrix/?${REQ_QUERY}&config=SingleCell&samples.classifications!=multiplexed+sample`
     )
   ).union();
   if (FetchRequest.isResponseSuccess(response)) {
