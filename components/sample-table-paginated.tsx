@@ -1,29 +1,29 @@
 // components
 import { DataAreaTitle } from "./data-area";
 import { PaginatedTable, type PaginatedTableConfig } from "./paginated-table";
-// root
-import type { FileObject } from "../globals";
+// lib
+import type { SampleObject } from "../lib/samples.ts";
 
-const fileTableConfig: PaginatedTableConfig = [
+const sampleTableConfig: PaginatedTableConfig = [
   { id: "accession", title: "Accession" },
-  { id: "file_format", title: "File Format" },
+  { id: "summary", title: "Summary" },
   { id: "status", title: "Status" },
 ];
 
 /**
- * Display a paginated table of files.
+ * Display a paginated table of samples.
  *
- * @param items - Files to display in the table
+ * @param items - Samples to display in the table
  * @param config - Configuration for the table columns
  * @param title - Title to display above the table
  * @param rowProp - Property of each file to use as the row key.
  */
-export function FileTablePaginated({
+export function SampleTablePaginated({
   items,
   title,
   rowProp,
 }: {
-  items: FileObject[];
+  items: SampleObject[];
   title: string;
   rowProp?: string;
 }) {
@@ -32,7 +32,7 @@ export function FileTablePaginated({
       <DataAreaTitle>{title}</DataAreaTitle>
       <PaginatedTable
         items={items}
-        config={fileTableConfig}
+        config={sampleTableConfig}
         rowProp={rowProp}
       />
     </>

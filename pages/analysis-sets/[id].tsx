@@ -33,8 +33,8 @@ import JsonDisplay from "../../components/json-display";
 import Link from "../../components/link-no-prefetch";
 import ObjectPageHeader from "../../components/object-page-header";
 import PagePreamble from "../../components/page-preamble";
-import { FileTablePaginated } from "../../components/file-table-paginated";
 import SampleTable from "../../components/sample-table";
+import { SampleTablePaginated } from "../../components/sample-table-paginated";
 import { useSecDir } from "../../components/section-directory";
 import SeparatedList from "../../components/separated-list";
 import SessionContext from "../../components/session-context";
@@ -432,10 +432,6 @@ export default function AnalysisSet({
             </>
           )}
 
-          {files.length > 0 && (
-            <FileTablePaginated items={files} title="Experimental Files" />
-          )}
-
           {libraryDesignFiles.length > 0 && (
             <FileTable
               files={libraryDesignFiles}
@@ -460,6 +456,14 @@ export default function AnalysisSet({
               reportLink={`/multireport/?type=Sample&file_sets.@id=${analysisSet["@id"]}`}
               reportLabel="Report of samples in this analysis set"
               isConstructLibraryColumnVisible
+            />
+          )}
+
+          {samples.length > 0 && (
+            <SampleTablePaginated
+              items={samples}
+              title="Samples"
+              rowProp="accession"
             />
           )}
 
