@@ -1,5 +1,7 @@
 // components
 import { DataTable } from "../data-table";
+import Pager, { TablePagerContainer } from "../pager";
+import TableCount from "../table-count";
 // local
 import { type PaginatedTableConfig } from "./types";
 import {
@@ -16,15 +18,21 @@ import {
  * each item must have an `@id` property that uniquely identifies the row.
  *
  * @param items - Items to display in the table
+ * @param totalItemCount - Total number of items available across all pages
+ * @param currentPage - The current page number (0-indexed)
  * @param config - Configuration for the table columns
  * @param rowProp - Property of each item to use as the row key.
  */
 export function PaginatedTable<T>({
   items,
+  totalItemCount,
+  currentPage,
   config,
-  rowProp,
+  rowProp = "@id",
 }: {
   items: T[];
+  totalItemCount: number;
+  currentPage: number;
   config: PaginatedTableConfig;
   rowProp?: string;
 }) {
@@ -44,11 +52,28 @@ export function PaginatedTable<T>({
     rowProp
   );
 
+  // Calculate the total number of pages based on the total item count and page size.
+  const totalPages = Math.ceil(
+    totalItemCount / DEFAULT_PAGINATED_TABLE_PAGE_SIZE
+  );
+
   return (
-    <DataTable
-      data={dataTableFormat}
-      className="w-full"
-      scrollContainerClassName="w-full"
-    />
+    <>
+      <TableCount count={totalItemCount} />
+      <TablePagerContainer>
+        <Pager
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onClick={(page) => {
+            console.log("PAGE", page);
+          }}
+        />
+      </TablePagerContainer>
+      <DataTable
+        data={dataTableFormat}
+        className="w-full"
+        scrollContainerClassName="w-full"
+      />
+    </>
   );
 }

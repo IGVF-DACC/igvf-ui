@@ -14,15 +14,13 @@ export const DEFAULT_PAGINATED_TABLE_PAGE_SIZE = 10;
  *
  * @param items - Array of items to convert to data-table format
  * @param colConfig - Configuration for each column
- * @param rowProp - Property that uniquely identifies the row, or `@id`
+ * @param rowProp - Property that uniquely identifies the row
  */
 export function convertItemsToDataTableFormat<T>(
   items: T[],
   colConfig: PaginatedTableConfig,
-  rowProp?: string
+  rowProp: string
 ): DataTableFormat {
-  const rowIdProperty = rowProp || "@id";
-
   // Generate the header row using the titles from the column configuration.
   const headerRow: Row = {
     id: "header",
@@ -38,7 +36,7 @@ export function convertItemsToDataTableFormat<T>(
   const dataRows = items.map((item) => {
     const itemProperties = item as Record<string, unknown>;
     return {
-      id: String(itemProperties[rowIdProperty]),
+      id: String(itemProperties[rowProp]),
       cells: colConfig.map(({ id }) => ({
         id,
         content: itemProperties[id] as React.ReactNode,

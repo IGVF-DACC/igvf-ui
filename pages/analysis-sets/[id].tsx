@@ -462,8 +462,8 @@ export default function AnalysisSet({
           {samples.length > 0 && (
             <SampleTablePaginated
               items={samples}
+              totalCount={samples.length}
               title="Samples"
-              rowProp="accession"
             />
           )}
 

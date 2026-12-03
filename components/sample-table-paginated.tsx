@@ -16,24 +16,25 @@ const sampleTableConfig: PaginatedTableConfig = [
  * @param items - Samples to display in the table
  * @param config - Configuration for the table columns
  * @param title - Title to display above the table
- * @param rowProp - Property of each file to use as the row key.
  */
 export function SampleTablePaginated({
   items,
-  title,
-  rowProp,
+  totalCount,
+  title = "Samples",
 }: {
   items: SampleObject[];
-  title: string;
-  rowProp?: string;
+  totalCount: number;
+  title?: string;
 }) {
   return (
     <>
       <DataAreaTitle>{title}</DataAreaTitle>
       <PaginatedTable
         items={items}
+        totalItemCount={totalCount}
+        currentPage={0}
         config={sampleTableConfig}
-        rowProp={rowProp}
+        rowProp="accession"
       />
     </>
   );
