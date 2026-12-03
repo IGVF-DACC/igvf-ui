@@ -1,10 +1,7 @@
-// node_modules
-import PropTypes from "prop-types";
-
 /**
  * Displays the number of items in a collection above the list or table views.
  */
-export default function TableCount({ count }) {
+export default function TableCount({ count }: { count: number }) {
   if (count > 0) {
     return (
       <div
@@ -17,8 +14,3 @@ export default function TableCount({ count }) {
   }
   return null;
 }
-
-TableCount.propTypes = {
-  // Number of items in the collection
-  count: PropTypes.number.isRequired,
-};
