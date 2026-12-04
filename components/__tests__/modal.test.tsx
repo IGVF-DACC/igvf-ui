@@ -31,6 +31,23 @@ describe("Test a basic modal", () => {
     expect(modal).toBeInTheDocument();
     expect(screen.getByText("Modal Header")).toBeInTheDocument();
     expect(screen.getByText("Modal Body")).toBeInTheDocument();
+    expect(screen.getByText("Modal Body").parentElement).toHaveClass("border");
+  });
+
+  it("hides the panel border when requested", async () => {
+    await act(async () => {
+      render(
+        <ModalManagerProvider>
+          <Modal isOpen onClose={jest.fn()} isBorderHidden>
+            <Modal.Body>Borderless modal body</Modal.Body>
+          </Modal>
+        </ModalManagerProvider>
+      );
+    });
+
+    const panel = screen.getByText("Borderless modal body").parentElement;
+    expect(panel).toHaveClass("rounded-xl");
+    expect(panel).not.toHaveClass("border");
   });
 
   it("displays a modal and focuses on a specific button", async (): Promise<void> => {

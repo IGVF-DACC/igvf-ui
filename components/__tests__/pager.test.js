@@ -1,5 +1,21 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import Pager from "../pager";
+import Pager, { TablePagerContainer } from "../pager";
+
+it("can hide the table pager's side borders", () => {
+  const pager = <Pager currentPage={1} totalPages={2} onClick={jest.fn()} />;
+  const { rerender } = render(
+    <TablePagerContainer>{pager}</TablePagerContainer>
+  );
+  const container = screen.getByTestId("table-pager");
+  expect(container).toHaveClass("border-r", "border-l");
+
+  rerender(
+    <TablePagerContainer areSideBordersHidden>{pager}</TablePagerContainer>
+  );
+  expect(container).not.toHaveClass("border-r");
+  expect(container).not.toHaveClass("border-l");
+  expect(screen.getByRole("navigation", { name: "Pagination" })).toBeVisible();
+});
 
 describe("Test the pager component in different conditions", () => {
   it("renders a seven-page pager and reacts to clicks", () => {
@@ -12,6 +28,9 @@ describe("Test the pager component in different conditions", () => {
     expect(pagerElements[0]).toHaveAttribute("disabled");
     expect(pagerElements[1].textContent).toBe("1");
     expect(pagerElements[1]).toHaveAttribute("aria-current");
+    fireEvent.click(pagerElements[0]);
+    fireEvent.click(pagerElements[1]);
+    expect(onClick).not.toHaveBeenCalled();
 
     // Clicks on the Next button should increment the current page
     const nextButton = screen.getByLabelText("Next page");
@@ -39,6 +58,10 @@ describe("Test the pager component in different conditions", () => {
   it("renders a pager with enough pages for one ellipsis before the selected page", () => {
     const onClick = jest.fn();
     render(<Pager currentPage={20} totalPages={20} onClick={onClick} />);
+    const next = screen.getByRole("button", { name: "Next page" });
+    expect(next).toBeDisabled();
+    fireEvent.click(next);
+    expect(onClick).not.toHaveBeenCalled();
 
     // Test that the pager has 11 list items but only 10 buttons -- one list element has ellipsis.
     const pagerListElements = screen.getAllByRole("listitem");

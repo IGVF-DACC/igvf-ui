@@ -20,6 +20,19 @@ HeaderRow.propTypes = {
   }).isRequired,
 };
 
+describe("DataGridContainer", () => {
+  it("can hide the outer border while keeping the cell gaps", () => {
+    const { rerender } = render(<DataGridContainer />);
+    expect(screen.getByRole("grid")).toHaveClass("border", "gap-px");
+
+    rerender(<DataGridContainer isBorderHidden />);
+
+    const grid = screen.getByRole("grid");
+    expect(grid).not.toHaveClass("border");
+    expect(grid).toHaveClass("gap-px", "dark:bg-gray-700");
+  });
+});
+
 describe("DataGrid", () => {
   it("renders a table with a row span in the first column", () => {
     const data = [
