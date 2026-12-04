@@ -67,6 +67,11 @@ const EDGE_TO_NODE_RATIO_THRESHOLD = 3;
 const MAX_DEGREE_THRESHOLD = 60;
 
 /**
+ * Minimum number of file set nodes required to create a coalesced file-set node.
+ */
+const MIN_COALESCED_FILE_SETS = 40;
+
+/**
  * Resolve rendered node dimensions so exported geometry matches the browser rendering.
  *
  * @param nodeElement - The HTML element of the node to get dimensions for
@@ -215,25 +220,29 @@ export function generateIncludedFiles(
 }
 
 /**
- * Collect all the file-set types that appear in `nodes` and return them along with a count of the
- * number of times each type appears in `nodes`.
+ * Count the file sets represented in `nodes` by their object type (`@type[0]`).
  *
  * @param nodes - All nodes in the graph after trimming isolated nodes
- * @returns Object with file-set types as keys and the count of each type in `nodes` as values
+ * @returns Object with file-set object types as keys and their counts as values
  */
 export function collectRelevantFileSetStats(
   nodes: Node<NodeMetadata>[]
 ): FileSetStats {
-  // Make an array of file set types. Include duplicates because we need those to count.
-  const fileSetTypes = nodes.reduce((acc, node) => {
-    if (isFileSetNodeMetadata(node.data)) {
-      return acc.concat(node.data.fileSet["@type"][0]);
+  const counts = new Map<string, number>();
+  for (const { data } of nodes) {
+    if (isFileSetNodeMetadata(data)) {
+      const objectType = data.fileSet["@type"][0];
+      counts.set(objectType, (counts.get(objectType) ?? 0) + 1);
+    } else if (data.kind === NODE_KINDS.COALESCED_FILESETS) {
+      for (const [objectType, count] of Object.entries(
+        data.fileSetObjectTypeCounts
+      )) {
+        counts.set(objectType, (counts.get(objectType) ?? 0) + count);
+      }
     }
-    return acc;
-  }, [] as string[]);
+  }
 
-  // Count the occurrences of each file-set type.
-  return _.countBy(fileSetTypes) as FileSetStats;
+  return Object.fromEntries(counts);
 }
 
 /**
@@ -476,16 +485,95 @@ function generateFileSetNodes(
   // Convert the groups into a form we can include in the ELK graph, and append the ungrouped nodes
   // for rendering as individual nodes.
   const groupedFileSetNodes = convertGroupsToElkNodes(pipelineOutput.groups);
-  const allFileSetNodes = [
+  return [
     ...groupedFileSetNodes,
-    ...pipelineOutput.remainingNodes,
+    ...coalesceFileSetNodes(pipelineOutput.remainingNodes, fileNodes),
   ];
+}
 
-  /**
-   * At this stage `fileSetNodes` maps a file-set node ID (calculated along with its external files)
-   * to the corresponding ElkNodeEx value. At this stage we can group the nodes.
-   */
-  return allFileSetNodes;
+/**
+ * Replace large groups of ungrouped file sets that feed the same single file.
+ *
+ * @param ungroupedNodes - Ungrouped file-set nodes to evaluate for coalescing
+ * @param fileNodes - All file nodes in the graph
+ * @returns Array of ELK nodes with coalesced file-set nodes included
+ */
+function coalesceFileSetNodes(
+  ungroupedNodes: FileSetNode[],
+  fileNodes: FileElkNode[]
+): ElkNodeEx[] {
+  // Group candidate file-set nodes by their file-set type and downstream file ID combination.
+  const candidates = new Map<string, FileSetNode[]>();
+  for (const node of ungroupedNodes) {
+    const { downstreamFiles, fileSet } = node.metadata;
+
+    // Skip nodes that do not have exactly one downstream file or lack a defined file-set type.
+    if (downstreamFiles.length !== 1 || !fileSet.file_set_type) {
+      continue;
+    }
+
+    // Build a key based on the file-set type and the single downstream file ID.
+    const key = JSON.stringify([
+      fileSet.file_set_type,
+      downstreamFiles[0]["@id"],
+    ]);
+
+    // Get the existing members of the coalescing group, or initialize a new coalescing group if
+    // none exist. Add the current node to the coalescing group and update the map of coalescing
+    // group keys to include this coalescing group.
+    const members = candidates.get(key) ?? [];
+    members.push(node);
+    candidates.set(key, members);
+  }
+
+  // Create coalesced nodes for each group of candidate file-set nodes that meet the minimum size
+  // requirement.
+  const replacements = new Map<string, ElkNodeEx>();
+  const coalescedNodes: ElkNodeEx[] = [];
+  for (const [key, members] of candidates) {
+    if (members.length < MIN_COALESCED_FILE_SETS) {
+      continue;
+    }
+    const coalescedNode: ElkNodeEx = {
+      id: `coalesced-filesets-${encodeURIComponent(key)}`,
+      width: NODE_WIDTH,
+      height: NODE_HEIGHT,
+      metadata: {
+        kind: NODE_KINDS.COALESCED_FILESETS,
+        fileSetObjectTypeCounts: _.countBy(
+          members,
+          (node) => node.metadata.fileSet["@type"][0]
+        ),
+      },
+    };
+    coalescedNodes.push(coalescedNode);
+
+    // Record the replacement of each original node with the coalesced node.
+    members.forEach((node) => replacements.set(node.id, coalescedNode));
+  }
+
+  // If no replacements were made, return the original non-coalesced nodes.
+  if (replacements.size === 0) {
+    return ungroupedNodes;
+  }
+
+  // Edge generation uses these references. Deduplicate each replacement to draw one edge.
+  for (const { metadata } of fileNodes) {
+    metadata.upstreamFileSetNodes = [
+      ...new Set(
+        metadata.upstreamFileSetNodes.map(
+          (node) => replacements.get(node.id) ?? node
+        )
+      ),
+    ];
+  }
+
+  // Return the final list of nodes, replacing coalesced nodes and filtering out originals that were
+  // coalesced.
+  return [
+    ...ungroupedNodes.filter((node) => !replacements.has(node.id)),
+    ...coalescedNodes,
+  ];
 }
 
 /**

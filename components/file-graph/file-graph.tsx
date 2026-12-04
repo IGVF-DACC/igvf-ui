@@ -66,6 +66,7 @@ import {
   isFileNodeMetadata,
   isFileSetNodeMetadata,
   NODE_KINDS,
+  type CoalescedFileSetsMetadata,
   type FileMetadata,
   type FileSetMetadata,
   type NodeMetadata,
@@ -81,6 +82,7 @@ const nodeTypes = {
   [NODE_KINDS.FILE]: FileNodeContent,
   [NODE_KINDS.FILESET]: FileSetNodeContent,
   [NODE_KINDS.GROUP]: GroupNodeContent,
+  [NODE_KINDS.COALESCED_FILESETS]: CoalescedFileSetsNodeContent,
 };
 
 /**
@@ -367,6 +369,38 @@ function FileSetNodeContent(props: NodeProps) {
 }
 
 /**
+ * Render the number of file sets represented by a coalesced node.
+ */
+function CoalescedFileSetsNodeContent(props: NodeProps) {
+  const { fileSetObjectTypeCounts } = props.data as CoalescedFileSetsMetadata;
+  const objectTypes = Object.keys(fileSetObjectTypeCounts);
+  const colorType = objectTypes.length === 1 ? objectTypes[0] : "unknown";
+  const fileSetCount = _.sum(Object.values(fileSetObjectTypeCounts));
+  const colors = fileSetTypeColorMap[colorType] || fileSetTypeColorMap.unknown;
+
+  return (
+    <>
+      <div
+        className={`rounded-full border ${colors.bg} ${colors.border}`}
+        style={{ width: NODE_WIDTH, height: NODE_HEIGHT }}
+      >
+        <svg
+          width={NODE_WIDTH - 2}
+          height={NODE_HEIGHT - 2}
+          data-fileset-type={colorType}
+        >
+          <NodeTitle
+            content={`${fileSetCount} file sets`}
+            y={NODE_HEIGHT / 2 + 3}
+          />
+        </svg>
+      </div>
+      <NodeHandles />
+    </>
+  );
+}
+
+/**
  * Group node component.
  */
 function GroupNodeContent() {
@@ -482,6 +516,12 @@ function GraphCore({
   // Called when the user clicks on a file or file-set node in the graph. It sets the currently
   // selected node so that its modal appears.
   function onNodeClick(e: React.MouseEvent, node: Node<NodeMetadata>) {
+    // Temporarily ignore clicks on coalesced file-set nodes.
+    if (node.data.kind === NODE_KINDS.COALESCED_FILESETS) {
+      console.log("COALESCED", node);
+      return;
+    }
+
     // Detect if the click was in the QC button enclave within the clicked node.
     if ((e.target as HTMLElement).closest("[data-qc-button]")) {
       const metadata = node.data as FileMetadata;

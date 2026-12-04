@@ -744,6 +744,63 @@ describe("getFileMetrics", () => {
 });
 
 describe("generateGraphData", () => {
+  it.each([39, 40])("coalesces at 40 matching ungrouped file sets (%i matches)", (count) => {
+    const fileSets: FileSetObject[] = Array.from({ length: count + 2 }, (_, index) => ({
+      "@id": `/file-sets/input-${index}`,
+      "@type": [index % 2 === 0 ? "MeasurementSet" : "CuratedSet", "FileSet", "Item"],
+      accession: `input-${index}`,
+      file_set_type: index === count ? "other data" : "experimental data",
+      files: [],
+      summary: "Input file set",
+      status: "released",
+    }));
+    const output: FileObject = {
+      "@id": "/files/output",
+      "@type": ["File", "Item"],
+      content_type: "reads",
+      file_format: "fastq",
+      file_set: "/file-sets/output",
+      md5sum: "02d89923100d9385f7fa351e9c35d4ca",
+      status: "released",
+    };
+    const externalFiles = fileSets.map((fileSet, index) => ({
+      ...output,
+      "@id": `/files/input-${index}`,
+      file_set: fileSet["@id"],
+    }));
+    const result = generateGraphData(
+      [
+        { ...output, derived_from: externalFiles.map((file) => file["@id"]) },
+        { ...output, "@id": "/files/second-output", derived_from: [externalFiles[count + 1]["@id"]] },
+      ],
+      externalFiles,
+      fileSets,
+      [],
+      []
+    );
+    const summaries = result.children.filter(
+      (node) => node.metadata.kind === NODE_KINDS.COALESCED_FILESETS
+    );
+    if (count === 39) {
+      expect(summaries).toHaveLength(0);
+      expect(result.edges).toHaveLength(42);
+    } else {
+      expect(summaries).toHaveLength(1);
+      expect(summaries[0].metadata).toMatchObject({
+        fileSetObjectTypeCounts: { MeasurementSet: 20, CuratedSet: 20 },
+      });
+      expect(collectRelevantFileSetStats(elkToReactFlow(result).nodes)).toEqual({
+        MeasurementSet: 21,
+        CuratedSet: 21,
+      });
+      expect(result.children).toHaveLength(5);
+      expect(result.edges).toHaveLength(4);
+      expect(result.edges.filter((edge) => edge.sources.includes(summaries[0].id))).toEqual([
+        expect.objectContaining({ targets: [output["@id"]] }),
+      ]);
+    }
+  });
+
   it("should generate graph data for connected files", () => {
     const nativeFiles: FileObject[] = [
       {

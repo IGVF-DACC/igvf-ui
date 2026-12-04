@@ -13,6 +13,7 @@ export const NODE_KINDS = {
   FILE: "file",
   FILESET: "fileset",
   GROUP: "group",
+  COALESCED_FILESETS: "coalesced-filesets",
 } as const;
 
 /**
@@ -70,9 +71,18 @@ export type GroupMetadata = {
 };
 
 /**
+ * Metadata for a coalesced file-sets node, with counts by file-set object type for the legend.
+ */
+export type CoalescedFileSetsMetadata = {
+  kind: typeof NODE_KINDS.COALESCED_FILESETS;
+  fileSetObjectTypeCounts: Record<string, number>;
+};
+
+/**
  * Metadata to attach to each ELK and React Flow node regardless of its kind.
  */
-export type NodeMetadata = FileMetadata | FileSetMetadata | GroupMetadata;
+export type NodeMetadata =
+  FileMetadata | FileSetMetadata | GroupMetadata | CoalescedFileSetsMetadata;
 
 /**
  * Extended ElkNode interface that includes metadata. You see `metadata` on every node representing
