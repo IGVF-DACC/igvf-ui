@@ -241,15 +241,7 @@ function MatrixXAxisCornerCell({
 /**
  * Displays the X-axis header cells for the data columns, using sideways text.
  */
-function MatrixXAxisHeaderCell({
-  children,
-}: {
-  children: string | number | React.ReactNode;
-}) {
-  if (typeof children !== "string") {
-    throw new TypeError("Matrix X-axis header content must be a string");
-  }
-
+function MatrixXAxisHeaderCell({ children }: { children: string }) {
   const { profiles } = useContext(SessionContext);
   const preferredAssayTitleDescriptionMap =
     getPreferredAssayTitleDescriptionMap(profiles);
@@ -515,10 +507,9 @@ function convertMatrixToDataGrid(matrix: MatrixResultsObject): DataTableFormat {
   const headerCells = generateHeaderRow(columnMap);
 
   // Generate one section of rows for every sample class represented in the matrix.
-  const sampleClassRows = sampleClassBuckets.flatMap((bucket) =>
+  const sampleClassRows = sampleClassBuckets.flatMap((sampleClassBucket) =>
     convertBucketsToRows(
-      sampleClassBuckets,
-      bucket.key,
+      sampleClassBucket,
       yGroupByTerm,
       yGroupByTargetedTerm,
       headerBuckets,
@@ -547,8 +538,7 @@ function convertMatrixToDataGrid(matrix: MatrixResultsObject): DataTableFormat {
  * Converts one sample-class bucket into rows for the data grid, including its sample-term and
  * targeted-sample-term rows.
  *
- * @param buckets - Sample-class buckets to convert
- * @param sampleClass - Sample-class key to find within the buckets
+ * @param sampleClassBucket - Sample-class bucket to convert
  * @param yGroupByTerm - Field name to group sample-term buckets by
  * @param yGroupByTargetedTerm - Field name to group targeted-sample-term buckets by
  * @param headerBuckets - Buckets for the x-axis header row
@@ -557,32 +547,24 @@ function convertMatrixToDataGrid(matrix: MatrixResultsObject): DataTableFormat {
  * @returns Rows representing the sample class, sample terms, and data cells
  */
 function convertBucketsToRows(
-  buckets: MatrixBucket[],
-  sampleClass: string,
+  sampleClassBucket: MatrixBucket,
   yGroupByTerm: string,
   yGroupByTargetedTerm: string,
   headerBuckets: MatrixBucket[],
   columnMap: ColumnMap,
   xGroupBy: string
 ): Row[] {
-  const sampleClassBucket = buckets.find(
-    (bucket) => bucket.key === sampleClass
-  );
-  if (!sampleClassBucket) {
-    return [];
-  }
-
   const sampleTermBuckets = getMatrixBuckets(sampleClassBucket, yGroupByTerm);
   if (sampleTermBuckets.length === 0) {
     return [];
   }
 
   const sectionTitle: Row = {
-    id: toShishkebabCase(sampleClass),
+    id: toShishkebabCase(sampleClassBucket.key),
     cells: [
       createCell({
-        id: toShishkebabCase(sampleClass),
-        content: sampleClass,
+        id: toShishkebabCase(sampleClassBucket.key),
+        content: sampleClassBucket.key,
         component: MatrixClassTitleRow,
         componentProps: {},
         colSpan: headerBuckets.length + 2,
@@ -593,7 +575,7 @@ function convertBucketsToRows(
 
   const rows = generateRows(
     sampleTermBuckets,
-    sampleClass,
+    sampleClassBucket.key,
     headerBuckets,
     columnMap,
     yGroupByTargetedTerm,

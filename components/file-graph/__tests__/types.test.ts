@@ -28,7 +28,12 @@ describe("types.ts", () => {
     });
 
     it("should have only the expected keys", () => {
-      expect(Object.keys(NODE_KINDS)).toEqual(["FILE", "FILESET", "GROUP"]);
+      expect(Object.keys(NODE_KINDS)).toEqual([
+        "FILE",
+        "FILESET",
+        "GROUP",
+        "COALESCED_FILESETS",
+      ]);
     });
 
     it("should be used as const assertion", () => {

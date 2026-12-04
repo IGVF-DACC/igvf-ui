@@ -31,17 +31,21 @@ export const DataGridContainer = forwardRef(function DataGridContainer(
   {
     className = "",
     role = "grid",
+    isBorderHidden = false,
     children,
-  }: { className?: string; role?: string; children: React.ReactNode },
+  }: {
+    className?: string;
+    role?: string;
+    isBorderHidden?: boolean;
+    children: React.ReactNode;
+  },
   ref: React.Ref<HTMLDivElement>
 ) {
   return (
     <div
       ref={ref}
       role={role}
-      className={`border-panel grid w-full gap-px overflow-x-auto border bg-gray-300 text-sm dark:outline-gray-700 dark:bg-gray-700${
-        className ? ` ${className}` : ""
-      }`}
+      className={`border-panel grid w-full gap-px overflow-x-auto bg-gray-300 text-sm dark:bg-gray-700 dark:outline-gray-700 ${isBorderHidden ? "" : "border"} ${className}`}
     >
       {children}
     </div>

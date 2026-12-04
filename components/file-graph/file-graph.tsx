@@ -41,6 +41,7 @@ import { type FileSetObject } from "../../lib/file-sets";
 import { truncateText } from "../../lib/general";
 import { type QualityMetricObject } from "../../lib/quality-metric";
 // local
+import { CoalescedFileSetsModal } from "./coalesced-modal";
 import { detectCycles } from "./detect-cycles";
 import { DownloadTrigger } from "./download";
 import { FileModal } from "./file-modal";
@@ -50,6 +51,10 @@ import { Legend } from "./legend";
 import {
   analyzeGraphComplexity,
   collectRelevantFileSetStats,
+  COALESCED_NODE_LABEL_LENGTH,
+  COALESCED_NODE_LAYER_OFFSETS,
+  COALESCED_NODE_STACK_INSET,
+  COALESCED_NODE_WIDTH,
   countFileNodes,
   elkToReactFlow,
   generateGraphData,
@@ -66,6 +71,7 @@ import {
   isFileNodeMetadata,
   isFileSetNodeMetadata,
   NODE_KINDS,
+  type CoalescedFileSetsMetadata,
   type FileMetadata,
   type FileSetMetadata,
   type NodeMetadata,
@@ -81,6 +87,7 @@ const nodeTypes = {
   [NODE_KINDS.FILE]: FileNodeContent,
   [NODE_KINDS.FILESET]: FileSetNodeContent,
   [NODE_KINDS.GROUP]: GroupNodeContent,
+  [NODE_KINDS.COALESCED_FILESETS]: CoalescedFileSetsNodeContent,
 };
 
 /**
@@ -320,8 +327,9 @@ function FileNodeContent(props: NodeProps) {
  *
  * @param props - React Flow node props
  */
-function FileSetNodeContent(props: NodeProps) {
-  const metadata = props.data as FileSetMetadata;
+function FileSetNodeContent({
+  data: metadata,
+}: NodeProps<Node<FileSetMetadata>>) {
   const fileSet = metadata.fileSet;
   const fileSetAtType = fileSet["@type"][0];
   const fileSetTypeColors =
@@ -359,6 +367,149 @@ function FileSetNodeContent(props: NodeProps) {
               y={(linePosition += NODE_LINE_HEIGHT)}
             />
           </g>
+        </svg>
+      </div>
+      <NodeHandles />
+    </>
+  );
+}
+
+/**
+ * Render the file-set type counts for a coalesced node.
+ *
+ * @param props - React Flow node props
+ */
+function CoalescedFileSetsNodeContent(
+  props: NodeProps<Node<CoalescedFileSetsMetadata>>
+) {
+  const rows = Object.entries(props.data.fileSetTypeCounts);
+  const horizontalPadding = 24;
+  const badgeGap = 6;
+  const frontWidth = COALESCED_NODE_WIDTH - COALESCED_NODE_STACK_INSET;
+  const firstRowY =
+    (NODE_HEIGHT + COALESCED_NODE_STACK_INSET) / 2 +
+    3 -
+    ((rows.length - 1) * NODE_LINE_HEIGHT) / 2;
+
+  // Get the color specification for the first (should be the only) file set object type.
+  const firstFileSetObjectType = Object.keys(
+    props.data.fileSetObjectTypeCounts
+  )[0];
+  const colorSpec =
+    fileSetTypeColorMap[firstFileSetObjectType] || fileSetTypeColorMap.unknown;
+
+  return (
+    <>
+      <div
+        className="relative cursor-pointer"
+        style={{ width: COALESCED_NODE_WIDTH, height: NODE_HEIGHT }}
+      >
+        {COALESCED_NODE_LAYER_OFFSETS.map((offset) => (
+          <div
+            key={offset}
+            aria-hidden="true"
+            className={`absolute rounded-full border ${colorSpec.bg} ${colorSpec.border}`}
+            style={{
+              top: offset,
+              left: offset,
+              width: COALESCED_NODE_WIDTH - COALESCED_NODE_STACK_INSET,
+              height: NODE_HEIGHT - COALESCED_NODE_STACK_INSET,
+            }}
+          />
+        ))}
+        <svg
+          className="relative"
+          width={COALESCED_NODE_WIDTH}
+          height={NODE_HEIGHT}
+          data-coalesced-node
+          data-fileset-type={firstFileSetObjectType}
+        >
+          {rows.map(([type, count], index) => {
+            const countText = String(count);
+            const labelValue = truncateText(type, COALESCED_NODE_LABEL_LENGTH);
+            const badgeWidth = countText.length * 6 + 8;
+            const maxLabelWidth =
+              frontWidth - 2 * horizontalPadding - badgeGap - badgeWidth;
+
+            return (
+              <g
+                key={type}
+                ref={(row) => {
+                  // Get the label and count badge elements within the row.
+                  const label = row?.querySelector("svg");
+                  const labelText = label?.querySelector("text");
+                  const labelSpan = labelText?.querySelector("tspan");
+                  const badge = row?.querySelector("g");
+                  if (row && labelText && labelSpan && badge) {
+                    labelSpan.textContent = labelValue;
+                    const characters = Array.from(labelValue.replace(/…$/, ""));
+                    while (
+                      labelText.getComputedTextLength() > maxLabelWidth &&
+                      characters.length
+                    ) {
+                      characters.pop();
+                      labelSpan.textContent = `${characters.join("").trimEnd()}…`;
+                    }
+                    // Measure the label text and center the label and badge as a pair.
+                    const labelWidth = Math.min(
+                      labelText.getComputedTextLength(),
+                      maxLabelWidth
+                    );
+                    const pairWidth = labelWidth + badgeGap + badgeWidth;
+                    const pairX =
+                      COALESCED_NODE_STACK_INSET + (frontWidth - pairWidth) / 2;
+
+                    // Position the label and badge as a centered pair within the front layer.
+                    row.setAttribute(
+                      "transform",
+                      `translate(${pairX}, ${firstRowY + index * NODE_LINE_HEIGHT})`
+                    );
+                    badge.setAttribute(
+                      "transform",
+                      `translate(${labelWidth + badgeGap}, 0)`
+                    );
+                  }
+                }}
+              >
+                <svg
+                  y={-11}
+                  width={maxLabelWidth}
+                  height={14}
+                  overflow="hidden"
+                >
+                  <text
+                    y={11}
+                    fontSize="11px"
+                    // Use the export font when measuring the label on screen.
+                    style={{ fontFamily: "Helvetica, Arial, sans-serif" }}
+                    className="fill-black dark:fill-white"
+                  >
+                    <title>{type}</title>
+                    <tspan>{labelValue}</tspan>
+                  </text>
+                </svg>
+                <g>
+                  <rect
+                    y={-9.5}
+                    width={badgeWidth}
+                    height={13}
+                    rx={6.5}
+                    fill="#000000"
+                  />
+                  <text
+                    x={badgeWidth / 2}
+                    textAnchor="middle"
+                    fontSize="9px"
+                    fontWeight="bold"
+                    style={{ fontFamily: "Helvetica, Arial, sans-serif" }}
+                    fill="#fff"
+                  >
+                    {countText}
+                  </text>
+                </g>
+              </g>
+            );
+          })}
         </svg>
       </div>
       <NodeHandles />
@@ -723,6 +874,12 @@ function GraphCore({
             <FileSetModal
               node={selectedNode as Node<FileSetMetadata>}
               nativeFiles={nativeFiles}
+              onClose={() => setSelectedNode(null)}
+            />
+          )}
+          {selectedNode?.data.kind === NODE_KINDS.COALESCED_FILESETS && (
+            <CoalescedFileSetsModal
+              nodeData={selectedNode.data}
               onClose={() => setSelectedNode(null)}
             />
           )}

@@ -15,13 +15,29 @@ export type LinkTo<T> = string | T;
 export type LinkToArray<T> = string[] | T[];
 
 /**
- * Type guard to check if a LinkTo<T> value is a string (i.e., a link) or an embedded object (T).
+ * Check whether a value is an array of strings. And undefined or null `value` returns false.
  *
- * @param value - Object property to check if it is a link (string)
- * @returns True if the property is a link (string), false if it is an embedded object (T).
+ * @param value - Value to check if it is an array of strings
+ * @returns True if the value is an array of strings, false otherwise.
+ */
+export function isStringArray(value: unknown): value is string[] {
+  return (
+    Array.isArray(value) && value.every((item) => typeof item === "string")
+  );
+}
+
+/**
+ * Check whether a value is a path with one or more nonempty segments and a trailing slash.
+ *
+ * @param value - Object property to check
+ * @returns True if the property is a supported link
  */
 export function isPath<T>(value: LinkTo<T>): value is string {
-  return typeof value === "string";
+  return (
+    typeof value === "string" &&
+    /^\/(?:[^/\\\s?#]+\/)+$/.test(value) &&
+    !/%(?![\da-f]{2})/i.test(value)
+  );
 }
 
 /**
@@ -38,7 +54,7 @@ export function isPathArray<T>(
   return (
     Array.isArray(value) &&
     value.length > 0 &&
-    value.every((item) => typeof item === "string")
+    value.every((item) => isPath(item))
   );
 }
 
