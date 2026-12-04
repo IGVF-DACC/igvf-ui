@@ -11,8 +11,6 @@ Disallow: /batch_download
 Disallow: /metadata
 Disallow: /user-profile
 
-Disallow: /api
-Disallow: /_next
 Disallow: /*/@@download/*
 
 Allow: /$
