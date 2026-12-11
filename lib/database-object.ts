@@ -21,7 +21,7 @@ import {
   type StarrSeqQualityMetricObject,
 } from "./quality-metric";
 import { type SampleObject } from "./samples";
-import { isPathArray } from "./types";
+import { isPathArray, isStringArray } from "./types";
 import { type WorkflowObject } from "./workflow";
 // root
 import type {
@@ -215,6 +215,8 @@ export function pathsFromDatabaseObjects(items: unknown): string[] {
   if (isDatabaseObjectArray(items)) {
     paths = items.map((item) => item["@id"]);
   } else if (isPathArray(items)) {
+    paths = items;
+  } else if (isStringArray(items)) {
     paths = items;
   }
 

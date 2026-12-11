@@ -22,6 +22,7 @@ import {
   isFileSetNodeMetadata,
   isGroupNodeMetadata,
   NODE_KINDS,
+  type ColorMapSpec,
   type ElkNodeEx,
   type FileMetadata,
   type FileSetMetadata,
@@ -41,6 +42,16 @@ export const NODE_WIDTH = 156;
  * Height of a node in the graph in pixels.
  */
 export const NODE_HEIGHT = 60;
+
+/** Maximum number of characters shown in a coalesced file-set label. */
+export const COALESCED_NODE_LABEL_LENGTH = 40;
+
+/** Width in pixels for a coalesced label, count badge, and side padding. */
+export const COALESCED_NODE_WIDTH = 213;
+
+/** Back-to-front offsets for the three layers of a coalesced node. */
+export const COALESCED_NODE_LAYER_OFFSETS = [0, 4, 8] as const;
+export const COALESCED_NODE_STACK_INSET = COALESCED_NODE_LAYER_OFFSETS[2];
 
 /**
  * Maximum number of characters to display in one line of a node label.
@@ -65,6 +76,11 @@ const NODE_COUNT_THRESHOLD = 60;
 const EDGE_COUNT_THRESHOLD = 120;
 const EDGE_TO_NODE_RATIO_THRESHOLD = 3;
 const MAX_DEGREE_THRESHOLD = 60;
+
+/**
+ * Minimum number of file set nodes required to create a coalesced file-set node.
+ */
+const MIN_COALESCED_FILE_SETS = 40;
 
 /**
  * Resolve rendered node dimensions so exported geometry matches the browser rendering.
@@ -215,25 +231,29 @@ export function generateIncludedFiles(
 }
 
 /**
- * Collect all the file-set types that appear in `nodes` and return them along with a count of the
- * number of times each type appears in `nodes`.
+ * Count the file sets represented in `nodes` by their object type (`@type[0]`).
  *
  * @param nodes - All nodes in the graph after trimming isolated nodes
- * @returns Object with file-set types as keys and the count of each type in `nodes` as values
+ * @returns Object with file-set object types as keys and their counts as values
  */
 export function collectRelevantFileSetStats(
   nodes: Node<NodeMetadata>[]
 ): FileSetStats {
-  // Make an array of file set types. Include duplicates because we need those to count.
-  const fileSetTypes = nodes.reduce((acc, node) => {
-    if (isFileSetNodeMetadata(node.data)) {
-      return acc.concat(node.data.fileSet["@type"][0]);
+  const counts = new Map<string, number>();
+  for (const { data } of nodes) {
+    if (isFileSetNodeMetadata(data)) {
+      const objectType = data.fileSet["@type"][0];
+      counts.set(objectType, (counts.get(objectType) ?? 0) + 1);
+    } else if (data.kind === NODE_KINDS.COALESCED_FILESETS) {
+      for (const [objectType, count] of Object.entries(
+        data.fileSetObjectTypeCounts
+      )) {
+        counts.set(objectType, (counts.get(objectType) ?? 0) + count);
+      }
     }
-    return acc;
-  }, [] as string[]);
+  }
 
-  // Count the occurrences of each file-set type.
-  return _.countBy(fileSetTypes) as FileSetStats;
+  return Object.fromEntries(counts);
 }
 
 /**
@@ -476,16 +496,98 @@ function generateFileSetNodes(
   // Convert the groups into a form we can include in the ELK graph, and append the ungrouped nodes
   // for rendering as individual nodes.
   const groupedFileSetNodes = convertGroupsToElkNodes(pipelineOutput.groups);
-  const allFileSetNodes = [
+  return [
     ...groupedFileSetNodes,
-    ...pipelineOutput.remainingNodes,
+    ...coalesceFileSetNodes(pipelineOutput.remainingNodes, fileNodes),
   ];
+}
 
-  /**
-   * At this stage `fileSetNodes` maps a file-set node ID (calculated along with its external files)
-   * to the corresponding ElkNodeEx value. At this stage we can group the nodes.
-   */
-  return allFileSetNodes;
+/**
+ * Replace large groups of ungrouped file sets that feed the same single file.
+ *
+ * @param ungroupedNodes - Ungrouped file-set nodes to evaluate for coalescing
+ * @param fileNodes - All file nodes in the graph
+ * @returns Array of ELK nodes with coalesced file-set nodes included
+ */
+function coalesceFileSetNodes(
+  ungroupedNodes: FileSetNode[],
+  fileNodes: FileElkNode[]
+): ElkNodeEx[] {
+  // Group candidate file-set nodes by their file-set type and downstream file ID combination.
+  const candidates = new Map<string, FileSetNode[]>();
+  for (const node of ungroupedNodes) {
+    const { downstreamFiles, fileSet } = node.metadata;
+
+    // Skip nodes that do not have exactly one downstream file or lack a defined file-set type.
+    if (downstreamFiles.length !== 1 || !fileSet.file_set_type) {
+      continue;
+    }
+
+    // Build a key based on the file-set type and the single downstream file ID.
+    const key = JSON.stringify([
+      fileSet.file_set_type,
+      downstreamFiles[0]["@id"],
+    ]);
+
+    // Get the existing members of the coalescing group, or initialize a new coalescing group if
+    // none exist. Add the current node to the coalescing group and update the map of coalescing
+    // group keys to include this coalescing group.
+    const members = candidates.get(key) ?? [];
+    members.push(node);
+    candidates.set(key, members);
+  }
+
+  // Create coalesced nodes for each group of candidate file-set nodes that meet the minimum size
+  // requirement.
+  const replacements = new Map<string, ElkNodeEx>();
+  const coalescedNodes: ElkNodeEx[] = [];
+  for (const [key, members] of candidates) {
+    if (members.length < MIN_COALESCED_FILE_SETS) {
+      continue;
+    }
+    const fileSets = members.map((node) => node.metadata.fileSet);
+    const coalescedNode: ElkNodeEx = {
+      id: `coalesced-filesets-${encodeURIComponent(key)}`,
+      width: COALESCED_NODE_WIDTH,
+      height: NODE_HEIGHT,
+      metadata: {
+        kind: NODE_KINDS.COALESCED_FILESETS,
+        fileSetObjectTypeCounts: _.countBy(
+          fileSets,
+          (fileSet) => fileSet["@type"][0]
+        ),
+        fileSetTypeCounts: _.countBy(fileSets, "file_set_type"),
+        fileSets,
+      },
+    };
+    coalescedNodes.push(coalescedNode);
+
+    // Record the replacement of each original node with the coalesced node.
+    members.forEach((node) => replacements.set(node.id, coalescedNode));
+  }
+
+  // If no replacements were made, return the original non-coalesced nodes.
+  if (replacements.size === 0) {
+    return ungroupedNodes;
+  }
+
+  // Edge generation uses these references. Deduplicate each replacement to draw one edge.
+  for (const { metadata } of fileNodes) {
+    metadata.upstreamFileSetNodes = [
+      ...new Set(
+        metadata.upstreamFileSetNodes.map(
+          (node) => replacements.get(node.id) ?? node
+        )
+      ),
+    ];
+  }
+
+  // Return the final list of nodes, replacing coalesced nodes and filtering out originals that were
+  // coalesced.
+  return [
+    ...ungroupedNodes.filter((node) => !replacements.has(node.id)),
+    ...coalescedNodes,
+  ];
 }
 
 /**
@@ -832,10 +934,11 @@ export function generateSVGContent(
     const isFileSetNode = svgElement.hasAttribute("data-fileset-type");
     const isGroupNode =
       !isFileSetNode && svgElement.hasAttribute("data-group-node");
+    const isCoalescedNode = svgElement.hasAttribute("data-coalesced-node");
 
     // Determine colors based on node type.
-    let nodeColors;
-    if (isFileSetNode) {
+    let nodeColors: ColorMapSpec;
+    if (isFileSetNode || isCoalescedNode) {
       const fileSetType = svgElement.getAttribute("data-fileset-type") || "";
       nodeColors =
         fileSetTypeColorMap[fileSetType] || fileSetTypeColorMap.unknown;
@@ -861,12 +964,24 @@ export function generateSVGContent(
 
     const nodeElementAsHtml = nodeElement as HTMLElement;
     const { width: renderedNodeWidth, height: renderedNodeHeight } =
-      getRenderedNodeSize(nodeElementAsHtml, NODE_WIDTH - 2, NODE_HEIGHT - 2);
+      getRenderedNodeSize(
+        nodeElementAsHtml,
+        isCoalescedNode ? COALESCED_NODE_WIDTH : NODE_WIDTH - 2,
+        isCoalescedNode ? NODE_HEIGHT : NODE_HEIGHT - 2
+      );
 
     // Add background rect and content.
     let cleanSvg = "";
     if (isGroupNode) {
       cleanSvg = `<rect x="0" y="0" width="${renderedNodeWidth}" height="${renderedNodeHeight}" fill="${nodeColors.bgColor}" stroke="${nodeColors.borderColor}" stroke-width="1"/>`;
+    } else if (isCoalescedNode) {
+      const width = renderedNodeWidth - COALESCED_NODE_STACK_INSET;
+      const height = renderedNodeHeight - COALESCED_NODE_STACK_INSET;
+      cleanSvg =
+        COALESCED_NODE_LAYER_OFFSETS.map(
+          (offset) =>
+            `<rect x="${offset}" y="${offset}" width="${width}" height="${height}" rx="${height / 2}" fill="${nodeColors.bgColor}" stroke="${nodeColors.borderColor}" stroke-width="1"/>`
+        ).join("") + svgContentInner;
     } else if (isFileSetNode) {
       cleanSvg = `<rect x="0" y="0" width="${renderedNodeWidth}" height="${renderedNodeHeight}" rx="${renderedNodeHeight / 2}" fill="${nodeColors.bgColor}" stroke="${nodeColors.borderColor}" stroke-width="1"/>${svgContentInner}`;
     } else {

@@ -1,6 +1,10 @@
 import {
   analyzeGraphComplexity,
   collectRelevantFileSetStats,
+  COALESCED_NODE_LABEL_LENGTH,
+  COALESCED_NODE_LAYER_OFFSETS,
+  COALESCED_NODE_STACK_INSET,
+  COALESCED_NODE_WIDTH,
   convertGroupsToElkNodes,
   countFileNodes,
   elkToReactFlow,
@@ -19,8 +23,10 @@ import {
 import type { FileObject } from "../../../globals";
 import { type FileSetObject } from "../../../lib/file-sets";
 import { type QualityMetricObject } from "../../../lib/quality-metric";
+import { truncateText } from "../../../lib/general";
 import type { Node } from "@xyflow/react";
 import {
+  fileSetTypeColorMap,
   FileSetNode,
   isFileSetNodeMetadata,
   NODE_KINDS,
@@ -45,6 +51,14 @@ describe("Constants", () => {
     expect(NODE_WIDTH).toBe(156);
     expect(NODE_HEIGHT).toBe(60);
     expect(MAX_LINE_LENGTH).toBe(24);
+  });
+
+  it("uses the coalesced label limit when truncating a label", () => {
+    const label = "x".repeat(COALESCED_NODE_LABEL_LENGTH + 1);
+
+    expect(truncateText(label, COALESCED_NODE_LABEL_LENGTH)).toBe(
+      `${"x".repeat(COALESCED_NODE_LABEL_LENGTH)}…`
+    );
   });
 });
 
@@ -627,6 +641,41 @@ describe("collectRelevantFileSetStats", () => {
     const result = collectRelevantFileSetStats(_nodes);
     expect(result).toEqual({});
   });
+
+  it("adds coalesced file-set counts to types already present", () => {
+    const nodes: Node<NodeMetadata>[] = [
+      {
+        id: "fileset",
+        type: "fileset",
+        position: { x: 0, y: 0 },
+        data: {
+          kind: NODE_KINDS.FILESET,
+          fileSet: {
+            "@id": "/file-sets/set1",
+            "@type": ["AnalysisSet", "FileSet", "Item"],
+          } as FileSetObject,
+          externalFiles: [],
+          downstreamFiles: [],
+        },
+      },
+      {
+        id: "coalesced",
+        type: "coalesced-filesets",
+        position: { x: 0, y: 0 },
+        data: {
+          kind: NODE_KINDS.COALESCED_FILESETS,
+          fileSetObjectTypeCounts: { AnalysisSet: 2, MeasurementSet: 1 },
+          fileSetTypeCounts: {},
+          fileSets: [],
+        },
+      },
+    ];
+
+    expect(collectRelevantFileSetStats(nodes)).toEqual({
+      AnalysisSet: 3,
+      MeasurementSet: 1,
+    });
+  });
 });
 
 describe("getFileMetrics", () => {
@@ -744,6 +793,66 @@ describe("getFileMetrics", () => {
 });
 
 describe("generateGraphData", () => {
+  it.each([39, 40])("coalesces at 40 matching ungrouped file sets (%i matches)", (count) => {
+    const fileSets: FileSetObject[] = Array.from({ length: count + 2 }, (_, index) => ({
+      "@id": `/file-sets/input-${index}`,
+      "@type": [index % 2 === 0 ? "MeasurementSet" : "CuratedSet", "FileSet", "Item"],
+      accession: `input-${index}`,
+      file_set_type: index === count ? "other data" : "experimental data",
+      files: [],
+      summary: "Input file set",
+      status: "released",
+    }));
+    const output: FileObject = {
+      "@id": "/files/output",
+      "@type": ["File", "Item"],
+      content_type: "reads",
+      file_format: "fastq",
+      file_set: "/file-sets/output",
+      md5sum: "02d89923100d9385f7fa351e9c35d4ca",
+      status: "released",
+    };
+    const externalFiles = fileSets.map((fileSet, index) => ({
+      ...output,
+      "@id": `/files/input-${index}`,
+      file_set: fileSet["@id"],
+    }));
+    const result = generateGraphData(
+      [
+        { ...output, derived_from: externalFiles.map((file) => file["@id"]) },
+        { ...output, "@id": "/files/second-output", derived_from: [externalFiles[count + 1]["@id"]] },
+      ],
+      externalFiles,
+      fileSets,
+      [],
+      []
+    );
+    const summaries = result.children.filter(
+      (node) => node.metadata.kind === NODE_KINDS.COALESCED_FILESETS
+    );
+    if (count === 39) {
+      expect(summaries).toHaveLength(0);
+      expect(result.edges).toHaveLength(42);
+    } else {
+      expect(summaries).toHaveLength(1);
+      expect(summaries[0]).toMatchObject({ width: 213, height: NODE_HEIGHT });
+      expect(summaries[0].metadata).toMatchObject({
+        fileSetObjectTypeCounts: { MeasurementSet: 20, CuratedSet: 20 },
+        fileSetTypeCounts: { "experimental data": 40 },
+        fileSets: fileSets.slice(0, count),
+      });
+      expect(collectRelevantFileSetStats(elkToReactFlow(result).nodes)).toEqual({
+        MeasurementSet: 21,
+        CuratedSet: 21,
+      });
+      expect(result.children).toHaveLength(5);
+      expect(result.edges).toHaveLength(4);
+      expect(result.edges.filter((edge) => edge.sources.includes(summaries[0].id))).toEqual([
+        expect.objectContaining({ targets: [output["@id"]] }),
+      ]);
+    }
+  });
+
   it("should generate graph data for connected files", () => {
     const nativeFiles: FileObject[] = [
       {
@@ -2266,7 +2375,7 @@ describe("generateSVGContent", () => {
     expect(result).toContain('rx="30"');
   });
 
-  it("should handle file set nodes with unknown type", () => {
+  it("uses the unknown file-set palette for coalesced nodes without a type", () => {
     const mockFileSetNode = createMockElement("div");
     mockFileSetNode.style = {
       transform: "translate(0px, 0px)",
@@ -2275,15 +2384,10 @@ describe("generateSVGContent", () => {
     };
 
     const mockFileSetSvg = createMockElement("svg");
-    mockFileSetSvg.getAttribute = jest.fn().mockImplementation((attr) => {
-      if (attr === "data-fileset-type") {
-        return "unknown"; // Unknown file set type
-      }
-      return null;
-    });
     mockFileSetSvg.hasAttribute = jest.fn().mockImplementation((attr) => {
-      return attr === "data-fileset-type";
+      return attr === "data-coalesced-node";
     });
+
     mockFileSetSvg.innerHTML = "<text>Unknown FileSet</text>";
 
     mockFileSetNode.querySelector = jest.fn().mockImplementation((selector) => {
@@ -2323,7 +2427,65 @@ describe("generateSVGContent", () => {
     const result = generateSVGContent("test-graph-id", mockGraphBounds);
 
     expect(result).toContain("Unknown FileSet");
-    expect(result).toContain(`rx="${NODE_HEIGHT / 2}"`); // Should still have rounded corners
+    expect(result).toContain(
+      `fill="${fileSetTypeColorMap.unknown.bgColor}" stroke="${fileSetTypeColorMap.unknown.borderColor}"`
+    );
+  });
+
+  it("uses the unknown file-set palette when the file-set type is empty", () => {
+    const graphContainer = document.createElement("div");
+    graphContainer.id = "real-dom-graph";
+    const renderer = document.createElement("div");
+    renderer.className = "react-flow__renderer";
+    const node = document.createElement("div");
+    node.dataset.id = "unknown-file-set";
+    node.style.transform = "translate(0px, 0px)";
+    node.style.width = "156px";
+    node.style.height = "60px";
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("data-fileset-type", "");
+    svg.innerHTML = "<text>Unknown type</text>";
+
+    node.append(svg);
+    renderer.append(node);
+    graphContainer.append(renderer);
+    document.body.append(graphContainer);
+
+    const result = generateSVGContent("real-dom-graph", mockGraphBounds);
+
+    graphContainer.remove();
+    expect(result).toContain('fill="#c0c0c0" stroke="#868686"');
+  });
+
+  it("renders coalesced file-set layers using their configured dimensions", () => {
+    const graphContainer = document.createElement("div");
+    graphContainer.id = "real-coalesced-graph";
+    const renderer = document.createElement("div");
+    renderer.className = "react-flow__renderer";
+    const node = document.createElement("div");
+    node.dataset.id = "coalesced-file-sets";
+    node.style.transform = "translate(0px, 0px)";
+    node.style.width = `${COALESCED_NODE_WIDTH}px`;
+    node.style.height = `${NODE_HEIGHT}px`;
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("data-coalesced-node", "");
+    svg.setAttribute("data-fileset-type", "MeasurementSet");
+    svg.innerHTML = "<text>Coalesced file sets</text>";
+
+    node.append(svg);
+    renderer.append(node);
+    graphContainer.append(renderer);
+    document.body.append(graphContainer);
+
+    const result = generateSVGContent("real-coalesced-graph", mockGraphBounds);
+    const colors = fileSetTypeColorMap.MeasurementSet;
+    const expectedLayers = COALESCED_NODE_LAYER_OFFSETS.map(
+      (offset) =>
+        `<rect x="${offset}" y="${offset}" width="${COALESCED_NODE_WIDTH - COALESCED_NODE_STACK_INSET}" height="${NODE_HEIGHT - COALESCED_NODE_STACK_INSET}" rx="${(NODE_HEIGHT - COALESCED_NODE_STACK_INSET) / 2}" fill="${colors.bgColor}" stroke="${colors.borderColor}" stroke-width="1"/>`
+    ).join("");
+
+    graphContainer.remove();
+    expect(result).toContain(expectedLayers);
   });
 
   it("should handle file set nodes without data-fileset-type attribute", () => {

@@ -325,11 +325,13 @@ function HeaderCell<TItem, TMeta>({
  */
 function TablePager<TItem>({
   data,
+  areSideBordersHidden,
   currentPageIndex,
   setCurrentPageIndex,
   maxItemsPerPage,
 }: {
   data: TItem[];
+  areSideBordersHidden: boolean;
   currentPageIndex: number;
   setCurrentPageIndex: (newPageIndex: number) => void;
   maxItemsPerPage: number;
@@ -337,7 +339,7 @@ function TablePager<TItem>({
   const totalPages = Math.ceil(data.length / maxItemsPerPage);
   if (totalPages > 1) {
     return (
-      <TablePagerContainer>
+      <TablePagerContainer areSideBordersHidden={areSideBordersHidden}>
         <Pager
           currentPage={currentPageIndex + 1}
           totalPages={totalPages}
@@ -366,6 +368,8 @@ export default function SortableGrid<TItem extends object, TMeta>({
   meta,
   isTotalCountHidden = false,
   isPagerHidden = false,
+  isGridBorderHidden = false,
+  arePagerSideBordersHidden = false,
   CustomHeaderCell = HeaderCell,
 }: {
   data: TItem[];
@@ -375,6 +379,8 @@ export default function SortableGrid<TItem extends object, TMeta>({
   meta?: TMeta;
   isTotalCountHidden?: boolean;
   isPagerHidden?: boolean;
+  isGridBorderHidden?: boolean;
+  arePagerSideBordersHidden?: boolean;
   CustomHeaderCell?: ComponentType<RowComponentProps<HeaderCellInjectedProps>>;
 }) {
   // id of the currently sorted column
@@ -481,13 +487,14 @@ export default function SortableGrid<TItem extends object, TMeta>({
       {!isPagerHidden && (
         <TablePager
           data={data}
+          areSideBordersHidden={arePagerSideBordersHidden}
           currentPageIndex={pageIndex}
           setCurrentPageIndex={handlePageChange}
           maxItemsPerPage={MAX_ITEMS_PER_PAGE}
         />
       )}
       <GridScrollIndicators gridRef={gridRef}>
-        <DataGridContainer ref={gridRef}>
+        <DataGridContainer ref={gridRef} isBorderHidden={isGridBorderHidden}>
           <DataGrid
             data={headerRow.concat(dataRows)}
             meta={{
