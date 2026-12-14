@@ -100,9 +100,7 @@ const filesColumns: SortableGridConfig<FileObject, FileTableMeta>[] = [
     hide: (files) =>
       // Hide the Workflows column if no files have workflows nor derived_manually set.
       !files.some(
-        (item) =>
-          (item.workflows && isEmbeddedArray(item.workflows)) ||
-          item.derived_manually
+        (file) => isEmbeddedArray(file.workflows) || file.derived_manually
       ),
     isSortable: false,
   },

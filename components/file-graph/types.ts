@@ -13,6 +13,7 @@ export const NODE_KINDS = {
   FILE: "file",
   FILESET: "fileset",
   GROUP: "group",
+  COALESCED_FILESETS: "coalesced-filesets",
 } as const;
 
 /**
@@ -70,9 +71,25 @@ export type GroupMetadata = {
 };
 
 /**
+ * Metadata for a coalesced file-sets node, with counts by file-set object type for the legend.
+ *
+ * @property kind - Kind of the node to determine if this is for a coalesced file-sets node or not
+ * @property fileSetObjectTypeCounts - Counts of file-set objects by type for the legend
+ * @property fileSetTypeCounts - Counts by the `file_set_type` property
+ * @property fileSets - File-set objects represented by the coalesced node
+ */
+export type CoalescedFileSetsMetadata = {
+  kind: typeof NODE_KINDS.COALESCED_FILESETS;
+  fileSetObjectTypeCounts: Record<string, number>;
+  fileSetTypeCounts: Record<string, number>;
+  fileSets: FileSetObject[];
+};
+
+/**
  * Metadata to attach to each ELK and React Flow node regardless of its kind.
  */
-export type NodeMetadata = FileMetadata | FileSetMetadata | GroupMetadata;
+export type NodeMetadata =
+  FileMetadata | FileSetMetadata | GroupMetadata | CoalescedFileSetsMetadata;
 
 /**
  * Extended ElkNode interface that includes metadata. You see `metadata` on every node representing
@@ -134,7 +151,10 @@ export type FileSetStats = {
 };
 
 /**
- * Maps file-set types to colors of nodes on the graph.
+ * Maps file-set types to colors of nodes on the graph. The `bgColor` and `borderColor` properties
+ * provide hex colors for downloaded SVGs where Tailwind CSS classes are not available. Keep using
+ * hex colors for these instead of something like oklch  for greater compatibility with SVG
+ * renderers.
  */
 export const fileSetTypeColorMap: FileSetTypeColorMap = {
   AnalysisSet: {

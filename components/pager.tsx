@@ -186,12 +186,14 @@ export default function Pager({
  */
 export function TablePagerContainer({
   children,
+  areSideBordersHidden = false,
 }: {
   children: React.ReactNode;
+  areSideBordersHidden?: boolean;
 }) {
   return (
     <div
-      className="border-panel flex justify-center border-r border-l bg-gray-100 py-0.5 dark:bg-gray-900"
+      className={`border-panel flex justify-center bg-gray-100 py-0.5 dark:bg-gray-900 ${areSideBordersHidden ? "" : "border-r border-l"}`}
       data-testid="table-pager"
     >
       {children}

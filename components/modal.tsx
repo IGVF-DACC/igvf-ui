@@ -58,18 +58,21 @@ const modalLevelWidthClasses = [
  * @param isOpen - True if the modal is open
  * @param onClose - Function to call when the modal should be closed
  * @param widthClasses - Tailwind CSS classes to set the width of the modal
+ * @param isBorderHidden - Whether to hide the modal panel border
  * @param testid - Data-testid attribute for testing purposes
  */
 export default function Modal({
   isOpen,
   onClose,
   widthClasses = "",
+  isBorderHidden = false,
   testid = "",
   children,
 }: {
   isOpen: boolean;
   onClose: () => void;
   widthClasses?: string;
+  isBorderHidden?: boolean;
   testid?: string;
   children: React.ReactNode;
 }) {
@@ -89,7 +92,7 @@ export default function Modal({
       <div className="fixed inset-0" aria-hidden="true" />
       <div className="fixed inset-0 overflow-y-auto">
         <Dialog.Panel
-          className={`border-modal-border mx-auto my-5 max-w-360 overflow-hidden rounded-xl border bg-white drop-shadow-lg/50 xl:my-20 dark:bg-gray-900 ${modalLevelWidthClass}`}
+          className={`border-modal-border mx-auto my-5 max-w-360 overflow-hidden rounded-xl bg-white drop-shadow-lg/50 xl:my-20 dark:bg-gray-900 ${isBorderHidden ? "" : "border"} ${modalLevelWidthClass}`}
         >
           {children}
         </Dialog.Panel>
