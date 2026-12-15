@@ -17,6 +17,7 @@ import {
 import { UniformlyProcessedBadge } from "../../common-pill-badges";
 import { ControlledAccessIndicator } from "../../controlled-access";
 import { DataUseLimitationSummaries } from "../../data-use-limitation-status";
+import DbxrefList from "../../dbxref-list";
 // lib
 import { type AnalysisSetObject } from "../../../lib/file-sets";
 import { truncateText } from "../../../lib/general";
@@ -26,6 +27,7 @@ import { WorkflowObject } from "../../../lib/workflow";
 
 type AccessoryData = {
   [analysisSetId: string]: {
+    dbxrefs?: string[];
     workflows?: WorkflowObject[];
   };
 };
@@ -40,6 +42,7 @@ export default function AnalysisSet({
   // Determine if at least one workflow in the analysis set has `uniform_pipeline` set.
   const accessoryAnalysisSet = accessoryData?.[analysisSet["@id"]];
   const workflows = accessoryAnalysisSet?.workflows || [];
+  const dbxrefs = accessoryAnalysisSet?.dbxrefs || [];
   const isUniformPipeline = workflows.some(
     (workflow) => workflow.uniform_pipeline
   );
@@ -56,6 +59,7 @@ export default function AnalysisSet({
     analysisSet.alternate_accessions ||
     analysisSet.description ||
     analysisSet.simplified_sample_summary ||
+    dbxrefs.length > 0 ||
     fileContentType.length > 0 ||
     isUniformPipeline;
 
@@ -108,6 +112,16 @@ export default function AnalysisSet({
                 </SearchListItemSupplementContent>
               </SearchListItemSupplementSection>
             )}
+            {dbxrefs.length > 0 && (
+              <SearchListItemSupplementSection>
+                <SearchListItemSupplementLabel>
+                  External Resources
+                </SearchListItemSupplementLabel>
+                <SearchListItemSupplementContent>
+                  <DbxrefList dbxrefs={dbxrefs} />
+                </SearchListItemSupplementContent>
+              </SearchListItemSupplementSection>
+            )}
           </SearchListItemSupplement>
         )}
       </SearchListItemMain>
@@ -128,7 +142,7 @@ AnalysisSet.getAccessoryDataPaths = (items: AnalysisSetObject[]) => {
     {
       type: "AnalysisSet",
       paths: items.map((item) => item["@id"]),
-      fields: ["workflows"],
+      fields: ["dbxrefs", "workflows"],
     },
   ];
 };
