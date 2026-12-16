@@ -1822,6 +1822,43 @@ describe("Test the AnalysisSet component", () => {
     expect(qualityItem).toHaveTextContent("uniformly processed");
   });
 
+  it("renders an AnalysisSet item with MaveDB external resources", () => {
+    const item = {
+      "@id": "/analysis-sets/IGVFDS0390NOLS/",
+      "@type": ["AnalysisSet", "FileSet", "Item"],
+      accession: "IGVFDS0390NOLS",
+      file_set_type: "primary analysis",
+      files: [],
+      lab: {
+        "@id": "/labs/j-michael-cherry/",
+        title: "J. Michael Cherry, Stanford",
+      },
+      status: "released",
+      summary: "primary analysis of data",
+      uuid: "609869e7-cbd9-4d06-9569-d3fdb4604ccd",
+    };
+    const dbxref = "urn:mavedb:00000001-a-1";
+    const accessoryData = {
+      [item["@id"]]: {
+        dbxrefs: [dbxref],
+      },
+    };
+
+    render(
+      <SessionContext.Provider value={{ profiles }}>
+        <AnalysisSet item={item} accessoryData={accessoryData} />
+      </SessionContext.Provider>
+    );
+
+    expect(screen.getByTestId("search-list-item-supplement")).toHaveTextContent(
+      "External Resources"
+    );
+    expect(screen.getByRole("link", { name: dbxref })).toHaveAttribute(
+      "href",
+      `https://www.mavedb.org/score-sets/${dbxref}`
+    );
+  });
+
   it("renders an AnalysisSet item with a non-embedded lab", () => {
     const item = {
       "@id": "/analysis-sets/IGVFDS0390NOLS/",

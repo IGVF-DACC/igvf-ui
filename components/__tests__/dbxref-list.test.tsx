@@ -131,6 +131,25 @@ describe("Test the conversion of dbxref strings to links", () => {
     expect(dbxrefElements[0]).toHaveAttribute("href", expected);
   });
 
+  it("converts MaveDB URN dbxrefs to links correctly", () => {
+    const dbxrefs = ["urn:mavedb:00000001-a-1"];
+    const expected =
+      "https://www.mavedb.org/score-sets/urn:mavedb:00000001-a-1";
+
+    render(<DbxrefList dbxrefs={dbxrefs} />);
+    const dbxrefElements = screen.getAllByRole("link");
+    expect(dbxrefElements).toHaveLength(1);
+    expect(dbxrefElements[0]).toHaveAttribute("href", expected);
+  });
+
+  it("renders non-MaveDB URN dbxrefs as plain text", () => {
+    const dbxrefs = ["urn:example:1234"];
+
+    render(<DbxrefList dbxrefs={dbxrefs} />);
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.getByText(dbxrefs[0])).toBeInTheDocument();
+  });
+
   it("converts miRBase dbxrefs to links correctly", () => {
     const dbxrefs = ["miRBase:MI0000252"];
     const expected =

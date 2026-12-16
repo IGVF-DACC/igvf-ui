@@ -794,11 +794,11 @@ describe("getFileMetrics", () => {
 
 describe("generateGraphData", () => {
   it.each([
-    [39, false],
-    [40, false],
-    [39, true],
-    [40, true],
-  ])("coalesces at 40 matching ungrouped file sets (%i matches, multiple downstream files: %s)", (count, multipleDownstreamFiles) => {
+    [9, false],
+    [10, false],
+    [9, true],
+    [10, true],
+  ])("coalesces at 10 matching ungrouped file sets (%i matches, multiple downstream files: %s)", (count, multipleDownstreamFiles) => {
     const differentFileSetType = multipleDownstreamFiles ? "" : "other data";
     const fileSets: FileSetObject[] = Array.from({ length: count + 2 }, (_, index) => ({
       "@id": `/file-sets/input-${index}`,
@@ -842,20 +842,20 @@ describe("generateGraphData", () => {
     const summaries = result.children.filter(
       (node) => node.metadata.kind === NODE_KINDS.COALESCED_FILESETS
     );
-    if (count === 39) {
+    if (count === 9) {
       expect(summaries).toHaveLength(0);
-      expect(result.edges).toHaveLength(multipleDownstreamFiles ? 80 : 42);
+      expect(result.edges).toHaveLength(multipleDownstreamFiles ? 20 : 12);
     } else {
       expect(summaries).toHaveLength(1);
       expect(summaries[0]).toMatchObject({ width: 213, height: NODE_HEIGHT });
       expect(summaries[0].metadata).toMatchObject({
-        fileSetObjectTypeCounts: { MeasurementSet: 20, CuratedSet: 20 },
-        fileSetTypeCounts: { "experimental data": 40 },
+        fileSetObjectTypeCounts: { MeasurementSet: 5, CuratedSet: 5 },
+        fileSetTypeCounts: { "experimental data": 10 },
         fileSets: fileSets.slice(0, count),
       });
       expect(collectRelevantFileSetStats(elkToReactFlow(result).nodes)).toEqual({
-        MeasurementSet: 21,
-        CuratedSet: 21,
+        MeasurementSet: 6,
+        CuratedSet: 6,
       });
       expect(result.children).toHaveLength(5);
       expect(result.edges).toHaveLength(4);

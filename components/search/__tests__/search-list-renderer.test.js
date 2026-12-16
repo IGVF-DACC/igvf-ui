@@ -150,7 +150,7 @@ describe("Test accessory data-path functions", () => {
       Lab: { fields: ["title"], paths: ["/labs/j-michael-cherry/"] },
       AnalysisSet: {
         paths: ["/analysis-sets/IGVFDS9588HSLV/"],
-        fields: ["workflows"],
+        fields: ["dbxrefs", "workflows"],
       },
     };
     const accessoryDataPaths = getAccessoryDataPaths(itemListsByType);

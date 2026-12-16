@@ -3,11 +3,11 @@ import _ from "lodash";
 import { GetServerSidePropsContext, GetServerSidePropsResult } from "next";
 import { useContext, useEffect, useState } from "react";
 // components
-import AliasList from "../../components/alias-list";
 import { AlternativeIdentifiers } from "../../components/alternative-identifiers";
 import Attribution from "../../components/attribution";
 import { BatchDownloadFileSet } from "../../components/batch-download-fileset";
 import Breadcrumbs from "../../components/breadcrumbs";
+import { FileSetDataItems } from "../../components/common-data-items";
 import { ConstructLibraryTable } from "../../components/construct-library-table";
 import { ControlledAccessIndicator } from "../../components/controlled-access";
 import {
@@ -15,7 +15,6 @@ import {
   DataItemLabel,
   DataItemList,
   DataItemValue,
-  DataItemValueAnnotated,
   DataItemValueUrl,
   DataPanel,
 } from "../../components/data-area";
@@ -228,177 +227,115 @@ export default function AnalysisSet({
           <StatusPreviewDetail item={analysisSet} />
           <DataPanel>
             <DataArea>
-              {analysisSet.aliases?.length > 0 && (
-                <>
-                  <DataItemLabel>Aliases</DataItemLabel>
-                  <DataItemValue>
-                    <AliasList aliases={analysisSet.aliases} />
-                  </DataItemValue>
-                </>
-              )}
-              <DataItemLabel>File Set Type</DataItemLabel>
-              <DataItemValueAnnotated
-                objectType={analysisSet["@type"][0]}
-                propertyName="file_set_type"
+              <FileSetDataItems
+                item={analysisSet}
+                publications={publications}
+                assayTitleDescriptionMap={assayTitleDescriptionMap}
+                preferredAssayTitleDescriptionMap={
+                  preferredAssayTitleDescriptionMap
+                }
               >
-                {analysisSet.file_set_type}
-              </DataItemValueAnnotated>
-              {analysisSet.summary && (
-                <>
-                  <DataItemLabel>Summary</DataItemLabel>
-                  <DataItemValue>{analysisSet.summary}</DataItemValue>
-                </>
-              )}
-              {analysisSet.description && (
-                <>
-                  <DataItemLabel>Description</DataItemLabel>
-                  <DataItemValue>{analysisSet.description}</DataItemValue>
-                </>
-              )}
-              {analysisSet.assay_titles?.length > 0 && (
-                <>
-                  <DataItemLabel>Assay Term Names</DataItemLabel>
-                  <DataItemValueAnnotated
-                    externalAnnotations={assayTitleDescriptionMap}
-                  >
-                    {analysisSet.assay_titles}
-                  </DataItemValueAnnotated>
-                </>
-              )}
-              {analysisSet.preferred_assay_titles?.length > 0 && (
-                <>
-                  <DataItemLabel>Preferred Assay Titles</DataItemLabel>
-                  <DataItemValueAnnotated
-                    externalAnnotations={preferredAssayTitleDescriptionMap}
-                  >
-                    {analysisSet.preferred_assay_titles}
-                  </DataItemValueAnnotated>
-                </>
-              )}
-              {referenceFiles.length > 0 && (
-                <>
-                  <DataItemLabel>Reference Files</DataItemLabel>
-                  <DataItemValue className="@container/ref-file">
-                    <DataItemList isCollapsible>
-                      {referenceFiles.map((file) => (
-                        <div
-                          className="@md/ref-file:flex @md/ref-file:gap-1"
-                          key={file["@id"]}
-                        >
-                          <FileAccessionAndDownload file={file} isInline />
-                          <div>{file.summary}</div>
-                        </div>
-                      ))}
-                    </DataItemList>
-                  </DataItemValue>
-                </>
-              )}
-              {functionalAssayMechanisms.length > 0 && (
-                <>
-                  <DataItemLabel>Functional Assay Mechanisms</DataItemLabel>
-                  <DataItemValue>
-                    <SeparatedList isCollapsible>
-                      {functionalAssayMechanisms.map((phenotypeTerm) => (
-                        <Link
-                          href={phenotypeTerm["@id"]}
-                          key={phenotypeTerm.term_id}
-                        >
-                          {phenotypeTerm.term_name}
-                        </Link>
-                      ))}
-                    </SeparatedList>
-                  </DataItemValue>
-                </>
-              )}
-              {targetedGenes.length > 0 && (
-                <>
-                  <DataItemLabel>Targeted Genes</DataItemLabel>
-                  <DataItemValue>
-                    <SeparatedList isCollapsible>
-                      {targetedGenes.map((gene) => (
-                        <Link href={gene["@id"]} key={gene["@id"]}>
-                          {gene.symbol}
-                        </Link>
-                      ))}
-                    </SeparatedList>
-                  </DataItemValue>
-                </>
-              )}
-              {analysisSet.uniform_pipeline_status && (
-                <>
-                  <DataItemLabel>Uniform Pipeline Status</DataItemLabel>
-                  <DataItemValue>
-                    <UniformPipelineStatus
-                      status={analysisSet.uniform_pipeline_status}
-                      atType={analysisSet["@type"][0]}
-                      objectId={analysisSet["@id"]}
-                    />
-                  </DataItemValue>
-                </>
-              )}
-              {analysisSet.external_image_data_url && (
-                <>
-                  <DataItemLabel>External Image Data URL</DataItemLabel>
-                  <DataItemValueUrl>
-                    <a
-                      href={analysisSet.external_image_data_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {analysisSet.external_image_data_url}
-                    </a>
-                  </DataItemValueUrl>
-                </>
-              )}
-              {publications.length > 0 && (
-                <>
-                  <DataItemLabel>Publications</DataItemLabel>
-                  <DataItemList isCollapsible>
-                    {publications.map((publication) => (
-                      <Link key={publication["@id"]} href={publication["@id"]}>
-                        {publication.title}
-                      </Link>
-                    ))}
-                  </DataItemList>
-                </>
-              )}
-              {analysisSet.simplified_sample_summary && (
-                <>
-                  <DataItemLabel>Samples</DataItemLabel>
-                  <DataItemValue>
-                    {analysisSet.simplified_sample_summary}
-                  </DataItemValue>
-                </>
-              )}
-              {analysisSet.protocols?.length > 0 && (
-                <>
-                  <DataItemLabel>Protocols</DataItemLabel>
-                  <DataItemList isCollapsible isUrlList>
-                    {analysisSet.protocols.map((protocol) => (
+                {referenceFiles.length > 0 && (
+                  <>
+                    <DataItemLabel>Reference Files</DataItemLabel>
+                    <DataItemValue className="@container/ref-file">
+                      <DataItemList isCollapsible>
+                        {referenceFiles.map((file) => (
+                          <div
+                            className="@md/ref-file:flex @md/ref-file:gap-1"
+                            key={file["@id"]}
+                          >
+                            <FileAccessionAndDownload file={file} isInline />
+                            <div>{file.summary}</div>
+                          </div>
+                        ))}
+                      </DataItemList>
+                    </DataItemValue>
+                  </>
+                )}
+                {functionalAssayMechanisms.length > 0 && (
+                  <>
+                    <DataItemLabel>Functional Assay Mechanisms</DataItemLabel>
+                    <DataItemValue>
+                      <SeparatedList isCollapsible>
+                        {functionalAssayMechanisms.map((phenotypeTerm) => (
+                          <Link
+                            href={phenotypeTerm["@id"]}
+                            key={phenotypeTerm.term_id}
+                          >
+                            {phenotypeTerm.term_name}
+                          </Link>
+                        ))}
+                      </SeparatedList>
+                    </DataItemValue>
+                  </>
+                )}
+                {targetedGenes.length > 0 && (
+                  <>
+                    <DataItemLabel>Targeted Genes</DataItemLabel>
+                    <DataItemValue>
+                      <SeparatedList isCollapsible>
+                        {targetedGenes.map((gene) => (
+                          <Link href={gene["@id"]} key={gene["@id"]}>
+                            {gene.symbol}
+                          </Link>
+                        ))}
+                      </SeparatedList>
+                    </DataItemValue>
+                  </>
+                )}
+                {analysisSet.uniform_pipeline_status && (
+                  <>
+                    <DataItemLabel>Uniform Pipeline Status</DataItemLabel>
+                    <DataItemValue>
+                      <UniformPipelineStatus
+                        status={analysisSet.uniform_pipeline_status}
+                        atType={analysisSet["@type"][0]}
+                        objectId={analysisSet["@id"]}
+                      />
+                    </DataItemValue>
+                  </>
+                )}
+                {analysisSet.external_image_data_url && (
+                  <>
+                    <DataItemLabel>External Image Data URL</DataItemLabel>
+                    <DataItemValueUrl>
                       <a
-                        href={protocol}
-                        key={protocol}
+                        href={analysisSet.external_image_data_url}
                         target="_blank"
                         rel="noopener noreferrer"
                       >
-                        {protocol}
+                        {analysisSet.external_image_data_url}
                       </a>
-                    ))}
-                  </DataItemList>
-                </>
-              )}
-              {analysisSet.submitter_comment && (
-                <>
-                  <DataItemLabel>Submitter Comment</DataItemLabel>
-                  <DataItemValue>{analysisSet.submitter_comment}</DataItemValue>
-                </>
-              )}
-              {analysisSet.revoke_detail && (
-                <>
-                  <DataItemLabel>Revoke Detail</DataItemLabel>
-                  <DataItemValue>{analysisSet.revoke_detail}</DataItemValue>
-                </>
-              )}
+                    </DataItemValueUrl>
+                  </>
+                )}
+                {analysisSet.simplified_sample_summary && (
+                  <>
+                    <DataItemLabel>Samples</DataItemLabel>
+                    <DataItemValue>
+                      {analysisSet.simplified_sample_summary}
+                    </DataItemValue>
+                  </>
+                )}
+                {analysisSet.protocols?.length > 0 && (
+                  <>
+                    <DataItemLabel>Protocols</DataItemLabel>
+                    <DataItemList isCollapsible isUrlList>
+                      {analysisSet.protocols.map((protocol) => (
+                        <a
+                          href={protocol}
+                          key={protocol}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          {protocol}
+                        </a>
+                      ))}
+                    </DataItemList>
+                  </>
+                )}
+              </FileSetDataItems>
               <Attribution attribution={attribution} />
             </DataArea>
           </DataPanel>

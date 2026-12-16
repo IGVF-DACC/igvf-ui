@@ -252,6 +252,21 @@ export const dbxrefPrefixMap: Record<string, DbxrefPrefixConfig> = {
   SRA: {
     pattern: "http://www.ncbi.nlm.nih.gov/Traces/sra/?run={0}",
   },
+  urn: {
+    preprocessor: (_curie, _prefix, id) => {
+      // The prefix is "urn:mavedb" which breaks parsing the dbxref correctly because of the colon,
+      // so we need to key off the "urn:" part and then check if the id starts with "mavedb:" to
+      // handle it correctly.
+      const maveDbPrefix = "mavedb:";
+      if (id.startsWith(maveDbPrefix)) {
+        return {
+          altUrlPattern: "https://www.mavedb.org/score-sets/urn:mavedb:{0}",
+          altId: id.slice(maveDbPrefix.length),
+        };
+      }
+      return {};
+    },
+  },
 };
 
 /**
