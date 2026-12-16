@@ -14,6 +14,7 @@ const collectionMap = {
   ACMG73: "acmg73.svg",
   Benchmark: "benchmark.svg",
   "Bridge Sample": "bridge-sample.png",
+  CATlas: "catlas.svg",
   ClinGen: "clingen.svg",
   "Coronary Artery Disease": "coronary-artery-disease.svg",
   "E2G Pillar Project": "e2g-pillar.svg",
