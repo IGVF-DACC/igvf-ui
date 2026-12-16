@@ -45,7 +45,7 @@ Cypress.Commands.add("loginAuth0", (username, password, isHomeFirst = true) => {
   // Login on Auth0 through the auth0 sign-in page.
   cy.origin("auth.igvf.org", { args }, ({ username, password }) => {
     cy.get("#1-email").type(username);
-    cy.get("#1-password").type(password);
+    cy.get("#1-password").type(password, { log: false });
     cy.get("button[type=submit]").click();
   });
 });
